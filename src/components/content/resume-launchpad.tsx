@@ -27,7 +27,7 @@ export function ResumeLaunchpad(){
   },[]);
 
   return <section className="content-section career-launchpad" id="career-launchpad">
-    <PageHeading eyebrow="04 / CAREER LAUNCHPAD" title="Resume and professional profile." description="View or download the latest published resume."/>
+    <PageHeading eyebrow="03 / CAREER LAUNCHPAD" title="Resume and professional profile." description="View or download the latest published resume."/>
     {state==='ready'&&resume?<>
       <div className="resume-public-meta"><FileText aria-hidden="true"/><span>{resume.filename}</span><span>{formatFileSize(resume.sizeBytes)}</span><span>Updated {new Intl.DateTimeFormat('en-IN',{dateStyle:'medium'}).format(new Date(resume.updatedAt))}</span></div>
       <div className="resume-public-actions">

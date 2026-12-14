@@ -8,6 +8,13 @@ out
 !.env.example
 *.tsbuildinfo
 
+# Local attachments, worktrees and generated visual checks
+/.codex-attachments/
+/.worktrees/
+/.next-*/
+/artifacts/
+/CHAT_CONTEXT_HANDOFF.md
+
 test-results/
 playwright-report/
 .playwright-browsers/

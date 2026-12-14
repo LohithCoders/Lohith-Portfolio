@@ -17,62 +17,71 @@ import {navigation} from '@/data/profile';
 const sceneContent = {
   skills: {
     description: 'Artificial Intelligence: Exploring intelligent systems and neural computation.',
-    position: [-1.25, 2.05, 0.08] as const,
-    mobilePosition: [-0.95, 1.45, 0.05] as const,
-    hitDesktop: [62, 18] as const,
-    hitMobile: [32, 68] as const,
+    shortLabel: 'SKILLS',
+    position: [-3.1, 1.9, 0.08] as const,
+    mobilePosition: [-0.95, 2.15, 0.05] as const,
+    hitDesktop: [27, 13] as const,
+    hitMobile: [24, 13] as const,
   },
   projects: {
     description: 'Automation: Engineering automated workflows and intelligent processes.',
-    position: [1.25, 2.05, 0.08] as const,
-    mobilePosition: [0.95, 1.45, 0.05] as const,
-    hitDesktop: [84, 18] as const,
-    hitMobile: [68, 68] as const,
+    shortLabel: 'PROJECTS',
+    position: [3.1, 1.9, 0.08] as const,
+    mobilePosition: [0.9, 2.3, 0.05] as const,
+    hitDesktop: [73, 13] as const,
+    hitMobile: [72, 10] as const,
   },
   about: {
     description: 'Computing Systems: Building efficient computational architectures.',
-    position: [-2.55, 0.85, 0.05] as const,
-    mobilePosition: [-1.75, 0.55, 0.03] as const,
-    hitDesktop: [52, 38] as const,
-    hitMobile: [18, 77] as const,
+    shortLabel: 'ABOUT',
+    position: [-4.8, 0.8, 0.05] as const,
+    mobilePosition: [-1.35, 0.85, 0.03] as const,
+    hitDesktop: [14, 26] as const,
+    hitMobile: [15, 27] as const,
   },
   experience: {
     description: 'System Architecture: Designing scalable and interconnected systems.',
-    position: [2.55, 0.85, 0.05] as const,
-    mobilePosition: [1.75, 0.55, 0.03] as const,
-    hitDesktop: [94, 38] as const,
-    hitMobile: [82, 77] as const,
+    shortLabel: 'EXPERIENCE',
+    position: [4.8, 0.8, 0.05] as const,
+    mobilePosition: [1.35, 1, 0.03] as const,
+    hitDesktop: [86, 26] as const,
+    hitMobile: [84, 25] as const,
   },
   contact: {
     description: 'Innovation: Accelerating ideas into practical solutions.',
-    position: [-2.55, -0.65, 0.05] as const,
-    mobilePosition: [-1.75, -0.45, 0.03] as const,
-    hitDesktop: [52, 60] as const,
-    hitMobile: [18, 86] as const,
+    shortLabel: 'CONTACT',
+    position: [-4.8, -0.7, 0.05] as const,
+    mobilePosition: [-1.35, -0.55, 0.03] as const,
+    hitDesktop: [14, 44] as const,
+    hitMobile: [16, 45] as const,
   },
   achievements: {
     description: 'Continuous Intelligence: Connecting ideas, systems and possibilities.',
-    position: [2.55, -0.65, 0.05] as const,
-    mobilePosition: [1.75, -0.45, 0.03] as const,
-    hitDesktop: [94, 60] as const,
-    hitMobile: [82, 86] as const,
+    shortLabel: 'AWARDS',
+    position: [4.8, -0.7, 0.05] as const,
+    mobilePosition: [1.35, -0.35, 0.03] as const,
+    hitDesktop: [86, 44] as const,
+    hitMobile: [85, 42] as const,
   },
   research: {
     description: 'Development: Building interactive software and digital products.',
-    position: [-1.05, -1.85, 0.1] as const,
-    mobilePosition: [-0.75, -1.35, 0.06] as const,
-    hitDesktop: [64, 80] as const,
-    hitMobile: [35, 93] as const,
+    shortLabel: 'RESEARCH',
+    position: [-3.1, -1.7, 0.1] as const,
+    mobilePosition: [-0.95, -2.1, 0.06] as const,
+    hitDesktop: [27, 56] as const,
+    hitMobile: [27, 62] as const,
   },
   leadership: {
     description: 'Data Intelligence: Transforming data into meaningful insights.',
-    position: [1.05, -1.85, 0.1] as const,
-    mobilePosition: [0.75, -1.35, 0.06] as const,
-    hitDesktop: [82, 80] as const,
-    hitMobile: [65, 93] as const,
+    shortLabel: 'LEADERSHIP',
+    position: [3.1, -1.7, 0.1] as const,
+    mobilePosition: [0.95, -1.85, 0.06] as const,
+    hitDesktop: [73, 56] as const,
+    hitMobile: [76, 59] as const,
   },
 } satisfies Record<string, {
   description: string;
+  shortLabel: string;
   position: readonly [number, number, number];
   mobilePosition: readonly [number, number, number];
   hitDesktop: readonly [number, number];
@@ -87,8 +96,8 @@ export const sceneNodes = navigation.map(item => ({
 export type SceneNode = typeof sceneNodes[number];
 export type ScenePosition = readonly [number, number, number];
 
-// Desktop center shifted right to [2.25, 0.05, 0] so it lives entirely in the right hero column
-export const sceneCenter = (mobile: boolean): ScenePosition => mobile ? [0.05, -1.85, 0] : [2.25, 0.05, 0];
+// Keep the full portrait and orbiting nodes centered across the homepage at every viewport.
+export const sceneCenter = (mobile:boolean): ScenePosition => [0, mobile?1:1.2, 0];
 
 export const scenePosition = (node: SceneNode, mobile: boolean): ScenePosition => {
   const [x, y, z] = mobile ? node.mobilePosition : node.position;
