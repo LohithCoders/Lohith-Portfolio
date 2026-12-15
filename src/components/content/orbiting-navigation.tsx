@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { createPortal } from 'react-dom';
 import { Pause, Play, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FocusEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent } from 'react';
 import { navigation } from '@/data/profile';
 import { orbitIcons } from '@/components/content/orbit-icons';
 
@@ -233,8 +232,7 @@ export function OrbitingNavigation() {
     setPaused(next);
   };
 
-  return <>
-    <nav ref={rootRef} className="orbiting-navigation" aria-label="Explore portfolio sections">
+  return <nav ref={rootRef} className="orbiting-navigation" aria-label="Explore portfolio sections">
     <svg ref={svgRef} className="orbiting-connectors" aria-hidden="true" preserveAspectRatio="none">
       {navigation.map((item, index) => <g key={item.id}>
         <path
@@ -286,27 +284,5 @@ export function OrbitingNavigation() {
       <span>{paused ? 'Resume' : 'Pause'} motion</span>
     </button>}
     {reducedMotion && <p className="orbit-motion-note">Motion paused by your device setting</p>}
-    </nav>
-    <MobileNavigationDock />
-  </>;
-}
-
-const subscribeToClientMount = () => () => {};
-const getClientMountSnapshot = () => true;
-const getServerMountSnapshot = () => false;
-
-function MobileNavigationDock() {
-  const mounted = useSyncExternalStore(subscribeToClientMount, getClientMountSnapshot, getServerMountSnapshot);
-  if (!mounted) return null;
-
-  return createPortal(<nav className="mobile-journey-nav" aria-label="Quick portfolio navigation">
-    <div className="mobile-journey-links">
-      {navigation.map(item => {
-        const Icon: LucideIcon = orbitIcons[item.id];
-        return <Link href={item.href} key={item.id} className="mobile-journey-link" aria-label={item.label} title={item.label}>
-          <Icon aria-hidden="true" size={19} strokeWidth={1.8}/>
-        </Link>;
-      })}
-    </div>
-  </nav>, document.body);
+    </nav>;
 }
