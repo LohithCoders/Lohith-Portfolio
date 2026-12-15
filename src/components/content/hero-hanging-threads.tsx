@@ -113,7 +113,7 @@ export function HeroHangingThreads() {
           <path className="hero-thread__rope" style={{stroke:`url(#jute-${item.id})`}} d="M0 10 C27 4 52 15 82 9 S137 6 180 11"/>
           <path className="hero-thread__rope-glint" d="M0 7 C27 1 52 12 82 6 S137 3 180 8"/>
           <path className="hero-thread__hanger" d="M91 12 C90 22 92 30 90 43"/>
-          <path className="hero-thread__hanger-mobile" d="M91 12 C90 17 92 21 90 25"/>
+          <path className="hero-thread__hanger-mobile" d="M91 12 C90 22 92 33 90 43"/>
           <circle className="hero-thread__knot" cx="91" cy="13" r="3"/>
           <circle className="hero-thread__knot" cx="90" cy="43" r="2"/>
         </svg>
