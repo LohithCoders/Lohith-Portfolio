@@ -882,3 +882,17 @@ button.orbit-menu-scrim{position:fixed;z-index:31;inset:0;display:block;width:10
 .orbit-menu-link{z-index:2}
 .orbit-menu-arrow{position:absolute;z-index:2;top:7px;right:7px;color:#9c6b52}
 .orbit-menu-toggle{z-index:50}
+
+/* A quiet coastal trail connects the homepage chapters. */
+.story-progress{--story-progress:0;position:fixed;z-index:24;top:16%;bottom:16%;left:max(8px,env(safe-area-inset-left));width:2px;pointer-events:none;opacity:0;transition:opacity .3s ease}
+.story-progress.is-reading{opacity:1}
+.story-progress__line{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#8ba8a4,#8ba8a4) left top / 100% 100% no-repeat;opacity:.35}
+.story-progress__line::after{position:absolute;inset:0;content:"";background:linear-gradient(#b97e60,#427f83);transform:scaleY(var(--story-progress));transform-origin:top;border-radius:8px}
+.story-progress__caption{position:absolute;top:50%;left:9px;writing-mode:vertical-rl;font:600 10px/1 var(--font-mono),monospace;letter-spacing:.12em;color:#365b61;white-space:nowrap}
+.story-pending{opacity:0;transform:translateY(24px)}
+.story-visible{animation:story-arrive .75s cubic-bezier(.2,.7,.2,1) both}
+@keyframes story-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#content> .content-section{scroll-margin-top:24px}
+@media(min-width:768px){#content> .content-section{position:relative}#content> .content-section::before{content:"";position:absolute;top:0;left:6%;right:6%;height:1px;background:linear-gradient(90deg,transparent,#8ba8a477,transparent);pointer-events:none}}
+@media(max-width:767px){.story-progress{left:max(3px,env(safe-area-inset-left))}.story-progress__caption{display:none}}
+@media(prefers-reduced-motion:reduce){.story-progress{transition:none}.story-pending,.story-visible{opacity:1;transform:none;animation:none}}
