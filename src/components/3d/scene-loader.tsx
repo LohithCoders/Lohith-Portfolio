@@ -27,7 +27,11 @@ export function SceneLoader(){
     const motionFrame=window.requestAnimationFrame(update);query.addEventListener('change',update);
     return()=>{window.cancelAnimationFrame(frame);window.cancelAnimationFrame(motionFrame);query.removeEventListener('change',update);};
   },[]);
-  return <div className="scene-shell" aria-hidden="true">
+  useEffect(()=>{
+    document.body.classList.toggle('has-immersive-webgl',supported===true);
+    return()=>document.body.classList.remove('has-immersive-webgl');
+  },[supported]);
+  return <div className="scene-shell">
     {supported===true?<SceneRuntime reducedMotion={reducedMotion}/>:null}
   </div>;
 }

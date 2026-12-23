@@ -97,10 +97,11 @@ export type SceneNode = typeof sceneNodes[number];
 export type ScenePosition = readonly [number, number, number];
 
 // Keep the full portrait and orbiting nodes centered across the homepage at every viewport.
-export const sceneCenter = (mobile:boolean): ScenePosition => [0, mobile?1:1.2, 0];
+export const sceneCenter = (mobile:boolean): ScenePosition => [0, mobile?3.1:.5, 0];
 
 export const scenePosition = (node: SceneNode, mobile: boolean): ScenePosition => {
   const [x, y, z] = mobile ? node.mobilePosition : node.position;
   const [centerX, centerY, centerZ] = sceneCenter(mobile);
-  return [x + centerX, y + centerY, z + centerZ];
+  // Widen the mobile orbit so each node sits clear of the face and rope plaques.
+  return [x * (mobile ? 2.7 : 0.84) + centerX, y + centerY, z + centerZ];
 };

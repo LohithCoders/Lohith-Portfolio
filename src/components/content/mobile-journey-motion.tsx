@@ -5,6 +5,7 @@ import {useEffect, useRef, useState} from 'react';
 const chapters = [
   {id:'universe', label:'Connections'},
   {id:'about', label:'About'},
+  {id:'journey', label:'Journey'},
   {id:'career-launchpad', label:'Career'},
   {id:'profiles', label:'Profiles'},
 ];

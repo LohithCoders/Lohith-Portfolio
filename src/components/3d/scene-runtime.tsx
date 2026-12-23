@@ -3,24 +3,25 @@
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Line,useCursor} from '@react-three/drei';
 import {usePathname,useRouter} from 'next/navigation';
-import {Suspense,useEffect,useMemo,useRef,useState,useCallback} from 'react';
+import {Suspense,useEffect,useMemo,useRef,useState,useCallback,type RefObject} from 'react';
 import * as THREE from 'three';
 import {sceneCenter,sceneNodes,scenePosition,type SceneNode,type ScenePosition} from '@/data/scene';
+import {JourneyWorld} from './journey-world';
 
 type SceneRuntimeProps={reducedMotion:boolean};
 
 /* Signature Colors per Panel */
 function nodeAccent(id:string){
   switch(id){
-    case 'skills':      return '#B58CEB';
-    case 'projects':    return '#F59A57';
-    case 'about':       return '#47B985';
-    case 'experience':  return '#42BFD0';
-    case 'contact':     return '#26C3E5';
-    case 'achievements':return '#E5B34F';
-    case 'research':    return '#9C78E8';
-    case 'leadership':  return '#E56DA9';
-    default:            return '#D7ECF0';
+    case 'skills':      return '#75AAA2';
+    case 'projects':    return '#7399A5';
+    case 'about':       return '#D4B98A';
+    case 'experience':  return '#B77D69';
+    case 'contact':     return '#679C9A';
+    case 'achievements':return '#C5A86E';
+    case 'research':    return '#9381A3';
+    case 'leadership':  return '#829F88';
+    default:            return '#E9E7DC';
   }
 }
 
@@ -28,7 +29,6 @@ function routeNode(pathname:string){
   return sceneNodes.find(node=>pathname===node.href||pathname.startsWith(`${node.href}/`));
 }
 
-type Point2=readonly [number,number];
 type Point3=readonly [number,number,number];
 
 function tubeGeometry(points:readonly Point3[],radius=.01,closed=false){
@@ -65,64 +65,6 @@ function Brain3D({color}:{color:string}){
     <mesh position={[0.1,0.09,0.09]} rotation={[0,0,Math.PI*0.6]}><torusGeometry args={[0.055,0.012,8,24,Math.PI*1.4]}/><Pure3DIconMaterial tint={color}/></mesh>
     <mesh position={[0.1,-0.07,0.09]} rotation={[0,0,Math.PI*0.6]}><torusGeometry args={[0.055,0.012,8,24,Math.PI*1.4]}/><Pure3DIconMaterial tint={color}/></mesh>
     {[-0.08,0.08].map(x=>[-0.12,0.02,0.14].map(y=><mesh key={`${x}-${y}`} position={[x,y,0.09]}><sphereGeometry args={[0.018,8,8]}/><Pure3DIconMaterial tint={color}/></mesh>))}
-  </group>;
-}
-
-// 2. Mechanical Gear 3D
-function gearShape(){
-  const teeth=10,step=Math.PI*2/teeth,shape=new THREE.Shape();
-  let first=true;
-  for(let i=0;i<teeth;i++){
-    for(const [fraction,radius] of [[0,0.15],[0.1,0.15],[0.15,0.23],[0.42,0.23],[0.47,0.15],[0.9,0.15]] as const){
-      const a=(i+fraction)*step,x=Math.cos(a)*radius,y=Math.sin(a)*radius;
-      if(first){shape.moveTo(x,y);first=false;}else shape.lineTo(x,y);
-    }
-  }
-  shape.closePath();
-  const hole=new THREE.Path();hole.absarc(0,0,0.072,0,Math.PI*2,true);shape.holes.push(hole);
-  return new THREE.ExtrudeGeometry(shape,{depth:0.045,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:0.008,bevelThickness:0.008});
-}
-function Gear3D({color}:{color:string}){
-  const geo=useMemo(()=>gearShape(),[]);
-  return <group>
-    <mesh geometry={geo} position={[0,0,0.07]}><Pure3DIconMaterial tint={color}/></mesh>
-    <mesh position={[0,0,0.15]}><torusGeometry args={[0.088,0.014,8,48]}/><Pure3DIconMaterial tint={color}/></mesh>
-  </group>;
-}
-
-// 3. Microchip / Processor 3D
-function Microchip3D({color}:{color:string}){
-  const pinOffsets=[-0.12,-0.04,0.04,0.12];
-  return <group>
-    <mesh position={[0,0,0.08]}><boxGeometry args={[0.23,0.23,0.05]}/><Pure3DIconMaterial tint={color}/></mesh>
-    <mesh position={[0,0,0.12]}><boxGeometry args={[0.13,0.13,0.024]}/><meshStandardMaterial color="#0A2218" emissive={color} emissiveIntensity={0.6} roughness={0.2} metalness={0.6}/></mesh>
-    <mesh position={[0,0,0.14]}><boxGeometry args={[0.07,0.07,0.015]}/><Pure3DIconMaterial tint={color}/></mesh>
-    {pinOffsets.flatMap(v=><group key={v}>
-      <mesh position={[v,0.18,0.08]}><boxGeometry args={[0.026,0.085,0.032]}/><Pure3DIconMaterial tint={color}/></mesh>
-      <mesh position={[v,-0.18,0.08]}><boxGeometry args={[0.026,0.085,0.032]}/><Pure3DIconMaterial tint={color}/></mesh>
-      <mesh position={[0.18,v,0.08]}><boxGeometry args={[0.085,0.026,0.032]}/><Pure3DIconMaterial tint={color}/></mesh>
-      <mesh position={[-0.18,v,0.08]}><boxGeometry args={[0.085,0.026,0.032]}/><Pure3DIconMaterial tint={color}/></mesh>
-    </group>)}
-  </group>;
-}
-
-// 4. Layered Architecture 3D
-const diamondShape:Point2[]=[[-0.21,0],[0,0.125],[0.21,0],[0,-0.125]];
-function diamondExtrude(depth=0.035){
-  const shape=new THREE.Shape();
-  shape.moveTo(diamondShape[0]![0],diamondShape[0]![1]);
-  for(const [x,y] of diamondShape.slice(1))shape.lineTo(x,y);
-  shape.closePath();
-  return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:0.008,bevelThickness:0.008});
-}
-function Layers3D({color}:{color:string}){
-  const geo=useMemo(()=>diamondExtrude(),[]);
-  return <group>
-    {[-0.11,0,0.11].map((y,i)=>(
-      <mesh key={i} geometry={geo} position={[0,y,0.06+i*0.035]}>
-        <Pure3DIconMaterial tint={color}/>
-      </mesh>
-    ))}
   </group>;
 }
 
@@ -176,12 +118,36 @@ function LeadershipGroup3D({color}:{color:string}){
   </group>;
 }
 
+function Profile3D({color}:{color:string}){
+  return <group position={[0,0,.08]}>
+    <mesh position={[0,.12,.08]}><sphereGeometry args={[.13,24,18]}/><Pure3DIconMaterial tint={color}/></mesh>
+    <mesh position={[0,-.13,.07]} scale={[1,.72,.55]}><sphereGeometry args={[.23,24,16]}/><Pure3DIconMaterial tint={color}/></mesh>
+    <mesh position={[0,0,.1]}><torusGeometry args={[.34,.018,8,48]}/><meshStandardMaterial color={color} metalness={.42} roughness={.2}/></mesh>
+  </group>;
+}
+
+function ProjectCubes3D({color}:{color:string}){
+  return <group position={[0,-.02,.08]}>
+    {[[0,.18,0],[-.17,-.1,0],[.17,-.1,0]].map((position,index)=><mesh key={index} position={position as [number,number,number]} rotation={[.18,.45,index*.18]}>
+      <boxGeometry args={[.22,.22,.22]}/><Pure3DIconMaterial tint={color}/>
+    </mesh>)}
+  </group>;
+}
+
+function Briefcase3D({color}:{color:string}){
+  return <group position={[0,0,.08]}>
+    <mesh position={[0,-.035,.08]}><boxGeometry args={[.48,.32,.12]}/><Pure3DIconMaterial tint={color}/></mesh>
+    <mesh position={[0,.2,.08]}><boxGeometry args={[.22,.13,.1]}/><Pure3DIconMaterial tint={color}/></mesh>
+    <mesh position={[0,.02,.15]}><boxGeometry args={[.48,.035,.025]}/><meshStandardMaterial color="#314e51" metalness={.45} roughness={.28}/></mesh>
+  </group>;
+}
+
 function RenderIcon({id,color}:{id:string;color:string}){
   switch(id){
     case 'skills':      return <Brain3D color={color}/>;
-    case 'projects':    return <Gear3D color={color}/>;
-    case 'about':       return <Microchip3D color={color}/>;
-    case 'experience':  return <Layers3D color={color}/>;
+    case 'projects':    return <ProjectCubes3D color={color}/>;
+    case 'about':       return <Profile3D color={color}/>;
+    case 'experience':  return <Briefcase3D color={color}/>;
     case 'contact':     return <Envelope3D color={color}/>;
     case 'achievements':return <Trophy3D color={color}/>;
     case 'research':    return <ResearchBook3D color={color}/>;
@@ -190,22 +156,31 @@ function RenderIcon({id,color}:{id:string;color:string}){
 }
 
 /* Independently editable circular glass navigation nodes. */
-function FloatingGlassNode({node,position,mobile,active,hovered,reducedMotion,onHover,onLeave,onNavigate}:{node:SceneNode;position:ScenePosition;mobile:boolean;active:boolean;hovered:boolean;reducedMotion:boolean;onHover:(node:SceneNode)=>void;onLeave:()=>void;onNavigate:(node:SceneNode)=>void}){
+function FloatingGlassNode({node,position,mobile,active,hovered,reducedMotion,progress,labelElements,onHover,onLeave,onNavigate}:{node:SceneNode;position:ScenePosition;mobile:boolean;active:boolean;hovered:boolean;reducedMotion:boolean;progress:number;labelElements:RefObject<Map<string,HTMLButtonElement>>;onHover:(node:SceneNode)=>void;onLeave:()=>void;onNavigate:(node:SceneNode)=>void}){
   const groupRef=useRef<THREE.Group>(null);
+  const {camera,size}=useThree();
   const accent=nodeAccent(node.id);
   useCursor(hovered);
   useFrame(({clock},delta)=>{
     const group=groupRef.current;
     if(!group)return;
-    const target=(mobile?.82:1)*(active?1.1:1);
+    const target=(mobile?2.2:1)*(active?1.08:1);
     group.scale.setScalar(group.scale.x+(target-group.scale.x)*Math.min(1,delta*7));
     if(!reducedMotion){
       const phase=clock.elapsedTime*0.72+node.id.length;
       group.position.y=position[1]+Math.sin(phase)*0.055;
       group.rotation.z=Math.sin(phase*.55)*0.035;
     }
+    const label=labelElements.current.get(node.id);
+    if(label){
+      group.updateWorldMatrix(true,false);
+      const screen=group.getWorldPosition(new THREE.Vector3()).project(camera);
+      label.style.left=`${(screen.x+1)*size.width/2}px`;
+      label.style.top=`${(1-screen.y)*size.height/2+(mobile?30:42)}px`;
+      label.style.opacity=String(1-THREE.MathUtils.smoothstep(progress,.76,.82));
+    }
   });
-  return <group ref={groupRef} position={position} scale={mobile?.82:1} onPointerOver={event=>{event.stopPropagation();onHover(node);}} onPointerOut={event=>{event.stopPropagation();onLeave();}} onClick={event=>{event.stopPropagation();onNavigate(node);}}>
+  return <group ref={groupRef} position={position} scale={mobile?2.2:1} onPointerOver={event=>{event.stopPropagation();onHover(node);}} onPointerOut={event=>{event.stopPropagation();onLeave();}} onClick={event=>{event.stopPropagation();onNavigate(node);}}>
     <mesh rotation={[Math.PI/2,0,0]} position={[0,0,-.018]}>
       <cylinderGeometry args={[.39,.39,.105,64,1]}/>
       <meshPhysicalMaterial color={accent} emissive={accent} emissiveIntensity={active?.28:.12} transparent opacity={active?.36:.24} roughness={.055} metalness={.05} clearcoat={1} clearcoatRoughness={.025} transmission={.7} thickness={.42} ior={1.42} depthWrite={false}/>
@@ -300,11 +275,11 @@ function LaserPulse({from,to,color,speed,offset,reducedMotion}:{from:THREE.Vecto
 
 /* ─── Camera Movement & Mouse Drag-to-Rotate ─────────────── */
 function InteractiveUniverse({
-  pathname,mobile,reducedMotion,onHover,onLeave,onNavigate,hovered
+  pathname,mobile,reducedMotion,onHover,onLeave,onNavigate,hovered,progress,labelElements,enabled
 }:{
   pathname:string;mobile:boolean;reducedMotion:boolean;
   onHover:(node:SceneNode)=>void;onLeave:()=>void;onNavigate:(node:SceneNode)=>void;
-  hovered:string|null;
+  hovered:string|null;progress:number;labelElements:RefObject<Map<string,HTMLButtonElement>>;enabled:boolean;
 }){
   const {gl}=useThree();
   const current=routeNode(pathname)?.id??null;
@@ -313,12 +288,13 @@ function InteractiveUniverse({
   const rotationOffset=useRef({x:0,y:0});
   const rotationGroupRef=useRef<THREE.Group>(null);
   const velocity=useRef({x:0,y:0});
+  const nodeEllipseRef=useRef<THREE.Group>(null);
   const nodeOrbitRef=useRef<THREE.Group>(null);
 
   useEffect(()=>{
     const dom=gl.domElement;
     const onDown=(e:PointerEvent)=>{
-      if(e.button!==0)return;
+      if(e.button!==0||e.pointerType!=='mouse')return;
       isDragging.current=true;
       prevMouse.current={x:e.clientX,y:e.clientY};
     };
@@ -328,8 +304,8 @@ function InteractiveUniverse({
       const dy=e.clientY-prevMouse.current.y;
       prevMouse.current={x:e.clientX,y:e.clientY};
       velocity.current={x:dx*0.004,y:dy*0.004};
-      rotationOffset.current.y+=velocity.current.x;
-      rotationOffset.current.x=Math.max(-0.4,Math.min(0.4,rotationOffset.current.x+velocity.current.y));
+      rotationOffset.current.y=Math.max(-.14,Math.min(.14,rotationOffset.current.y+velocity.current.x));
+      rotationOffset.current.x=Math.max(-.14,Math.min(.14,rotationOffset.current.x+velocity.current.y));
     };
     const onUp=()=>{isDragging.current=false;};
 
@@ -345,15 +321,24 @@ function InteractiveUniverse({
 
   useFrame(({clock},delta)=>{
     if(nodeOrbitRef.current){
-      const drift=reducedMotion?0:Math.sin(clock.elapsedTime*.07)*(mobile?.025:.035);
-      nodeOrbitRef.current.rotation.z=drift;
+      const target=reducedMotion?0:hovered?nodeOrbitRef.current.rotation.z:progress*Math.PI*2+clock.elapsedTime*.035;
+      nodeOrbitRef.current.rotation.z=THREE.MathUtils.damp(nodeOrbitRef.current.rotation.z,target,hovered?24:3.8,delta);
+    }
+    if(nodeEllipseRef.current){
+      nodeEllipseRef.current.scale.y=mobile?.76:.7;
+    }
+    if(rotationGroupRef.current){
+      const retreat=THREE.MathUtils.smoothstep(progress,.76,.82);
+      rotationGroupRef.current.visible=retreat<.99;
+      rotationGroupRef.current.scale.setScalar(Math.max(.001,1-retreat));
     }
     if(!isDragging.current){
       velocity.current.x*=0.94;
       velocity.current.y*=0.94;
-      rotationOffset.current.y+=velocity.current.x;
+      rotationOffset.current.y=Math.max(-.14,Math.min(.14,rotationOffset.current.y+velocity.current.x));
       rotationOffset.current.x+=velocity.current.y;
-      rotationOffset.current.x+=(0-rotationOffset.current.x)*delta*0.8;
+      rotationOffset.current.x+=(0-rotationOffset.current.x)*delta*1.8;
+      rotationOffset.current.y+=(0-rotationOffset.current.y)*delta*1.8;
     }
     if(rotationGroupRef.current){
       rotationGroupRef.current.rotation.x=rotationOffset.current.x;
@@ -369,25 +354,29 @@ function InteractiveUniverse({
     <pointLight position={[center[0]+3,center[1]+1,2]} color="#B9E9F2" intensity={1.4} distance={18}/>
     <pointLight position={[center[0]-3,center[1]-1,2]} color="#F1C9D8" intensity={1.2} distance={18}/>
 
-    <group ref={rotationGroupRef} position={center}>
-      <group ref={nodeOrbitRef}>
-        <group position={[-center[0],-center[1],-center[2]]}>
-          <ConnectingLaserBeams mobile={mobile} highlight={hovered} reducedMotion={reducedMotion}/>
-          {sceneNodes.map(node=><FloatingGlassNode
-            key={node.id}
-            node={node}
-            position={scenePosition(node,mobile)}
+    {enabled&&!mobile&&<group ref={rotationGroupRef} position={center}>
+      <group ref={nodeEllipseRef}>
+        <group ref={nodeOrbitRef}>
+          <group position={[-center[0],-center[1],-center[2]]}>
+            <ConnectingLaserBeams mobile={mobile} highlight={hovered} reducedMotion={reducedMotion}/>
+            {sceneNodes.map(node=><FloatingGlassNode
+              key={node.id}
+              node={node}
+              position={scenePosition(node,mobile)}
               mobile={mobile}
-            active={hovered===node.id||current===node.id}
-            hovered={hovered===node.id}
-            reducedMotion={reducedMotion}
-            onHover={onHover}
-            onLeave={onLeave}
-            onNavigate={onNavigate}
-          />)}
+              active={hovered===node.id||current===node.id}
+              hovered={hovered===node.id}
+              reducedMotion={reducedMotion}
+              progress={progress}
+              labelElements={labelElements}
+              onHover={onHover}
+              onLeave={onLeave}
+              onNavigate={onNavigate}
+            />)}
+          </group>
         </group>
       </group>
-    </group>
+    </group>}
   </>;
 }
 
@@ -397,8 +386,15 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
   const router=useRouter();
   const [mobile,setMobile]=useState(false);
   const [visible,setVisible]=useState(true);
-  const [interactive,setInteractive]=useState(pathname==='/');
   const [hovered,setHovered]=useState<SceneNode|null>(null);
+  const [scrollProgress,setScrollProgress]=useState(0);
+  const [orbitProgress,setOrbitProgress]=useState(0);
+  const labelElements=useRef(new Map<string,HTMLButtonElement>());
+
+  useEffect(()=>{
+    document.body.classList.toggle('immersive-home-active',pathname==='/');
+    return()=>document.body.classList.remove('immersive-home-active');
+  },[pathname]);
 
   useEffect(()=>{
     const q=window.matchMedia('(max-width: 1099px)');
@@ -419,13 +415,23 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
   },[]);
 
   useEffect(()=>{
+    let frame=0;
     const update=()=>{
-      setInteractive(pathname==='/'&&window.scrollY<window.innerHeight*0.82);
+      if(frame)return;
+      frame=window.requestAnimationFrame(()=>{
+        frame=0;
+        const maxScroll=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+        setScrollProgress(Math.min(1,Math.max(0,window.scrollY/maxScroll)));
+        setOrbitProgress(Math.min(1,Math.max(0,window.scrollY/Math.max(1,window.innerHeight*.88))));
+        const hero=document.querySelector('.hero-section');
+        const visibleHeight=Math.min(window.innerHeight,(hero instanceof HTMLElement?hero.offsetHeight:window.innerHeight)+window.scrollY);
+        document.documentElement.style.setProperty('--world-visible-height',`${visibleHeight}px`);
+      });
     };
     update();
     window.addEventListener('scroll',update,{passive:true});
     window.addEventListener('resize',update);
-    return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update);};
+    return()=>{window.cancelAnimationFrame(frame);window.removeEventListener('scroll',update);window.removeEventListener('resize',update);};
   },[pathname]);
 
   const handleHover=useCallback((node:SceneNode)=>setHovered(node),[]);
@@ -441,15 +447,13 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
       aria-hidden="true"
       camera={{position:[0,0,10.6],fov:44}}
       dpr={mobile?[1,1.15]:[1,1.5]}
-      frameloop={!visible?'never':'demand'}
+      frameloop={!visible||pathname!=='/'?'never':reducedMotion?'demand':'always'}
       gl={{alpha:true,antialias:true,powerPreference:'high-performance'}}
       fallback={<div className="scene-fallback-art"/>}
-      style={{
-        pointerEvents:pathname==='/'&&interactive?'auto':'none',
-        opacity:pathname==='/'&&interactive?1:0
-      }}
+      style={{pointerEvents:'none',opacity:pathname==='/'?1:0}}
     >
       <Suspense fallback={null}>
+        <JourneyWorld progress={scrollProgress} mobile={mobile} reducedMotion={reducedMotion}/>
         <InteractiveUniverse
           pathname={pathname}
           mobile={mobile}
@@ -458,28 +462,12 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
           onLeave={handleLeave}
           onNavigate={handleNavigate}
           hovered={hovered?.id??null}
+          progress={orbitProgress}
+          labelElements={labelElements}
+          enabled={false}
         />
       </Suspense>
     </Canvas>
 
-    {/* Accessible overlay buttons */}
-    {pathname==='/'&&interactive&&<nav className="scene-accessible-nav" aria-label="3D universe sections">
-      {sceneNodes.map(node=>{
-        const [x,y]=mobile?node.hitMobile:node.hitDesktop;
-        return <button
-          className="scene-accessible-button"
-          data-node-id={node.id}
-          key={node.id}
-          type="button"
-          style={{left:`${x}%`,top:`${y}%`}}
-          onMouseEnter={()=>setHovered(node)}
-          onMouseLeave={()=>setHovered(null)}
-          onFocus={()=>setHovered(node)}
-          onBlur={()=>setHovered(null)}
-          onClick={()=>handleNavigate(node)}
-          aria-label={`Go to ${node.label}`}
-        ><span className="scene-node-caption">{node.shortLabel}</span></button>;
-      })}
-    </nav>}
   </>;
 }

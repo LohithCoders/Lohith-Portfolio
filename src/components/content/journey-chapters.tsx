@@ -10,8 +10,8 @@ export function JourneyChapters() {
     {title:'Turning ideas into prototypes', text:projects[1]?.description ?? profile.tagline, route:'projects'},
   ];
 
-  return <section className="content-section journey-chapters" aria-label="My journey">
-    <p className="eyebrow">THE JOURNEY / FIELD NOTES</p>
+  return <section className="content-section journey-chapters" id="journey" aria-label="My journey">
+    <p className="eyebrow">THE JOURNEY</p>
     <h2>From learning to building.</h2>
     <div className="journey-chapters__list">{chapters.map((chapter,index) => {
       const destination = navigation.find(item => item.id === chapter.route);

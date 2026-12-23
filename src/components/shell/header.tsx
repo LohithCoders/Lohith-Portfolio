@@ -6,6 +6,7 @@ import {ArrowUpRight,Orbit,X} from 'lucide-react';
 import {useState} from 'react';
 import {navigation} from '@/data/profile';
 import {orbitIcons} from '@/components/content/orbit-icons';
+import {ThemeToggle} from './theme-toggle';
 
 const orbitOffsets=[
   [-104,-92],[-34,-126],[48,-116],[112,-52],
@@ -20,7 +21,9 @@ export function Header(){
     <Link className="brand" href="/" aria-label="Return to the universe home" title="Return to the universe" onClick={()=>setOpen(false)}>
       <span>L.</span><b>LOHITH <i>— BEYOND THE INTERFACE</i></b>
     </Link>
-    {pathname!=='/'&&<div className="orbit-menu-wrap">
+    {pathname!=='/'&&<div className="site-header-actions">
+      <ThemeToggle variant="route"/>
+      <div className="orbit-menu-wrap">
       {open&&<button type="button" className="orbit-menu-scrim" aria-label="Close portfolio navigation" onClick={()=>setOpen(false)}/>}
       <button type="button" className="orbit-menu-toggle" aria-label={open?'Close orbit navigation':'Open orbit navigation'} aria-expanded={open} aria-controls="orbit-navigation" onClick={()=>setOpen(value=>!value)}>
         {open?<X aria-hidden="true" size={20}/>:<Orbit aria-hidden="true" size={20}/>}<span>{open?'Close':'Explore'}</span>
@@ -34,6 +37,7 @@ export function Header(){
           </Link>;
         })}
       </nav>
+      </div>
     </div>}
   </header>;
 }

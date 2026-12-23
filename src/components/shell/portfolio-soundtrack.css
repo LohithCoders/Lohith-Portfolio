@@ -1,0 +1,4 @@
+.portfolio-soundtrack{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:42;width:46px;height:46px;display:grid;place-items:center;border:1px solid rgba(155,176,180,.6);border-radius:50%;background:rgba(28,40,43,.78);color:#eef7f6;backdrop-filter:blur(12px);box-shadow:0 4px 18px #10202033;cursor:pointer}
+.portfolio-soundtrack svg{width:21px;height:21px}
+.portfolio-soundtrack[aria-pressed=true]{border-color:#8fcdcf;color:#a7f1ee}
+@media(max-width:600px){.portfolio-soundtrack{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}}
