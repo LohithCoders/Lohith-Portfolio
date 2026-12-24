@@ -10,7 +10,7 @@ import './cinematic.css';
 
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const transferHoldMs = 6800;
+const sceneDurations = [1.8, 2.1, 3.8, 2.8, 1.55];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
   html: html.replaceAll('src="', `src="${assetPath('/cinematic/')}`),
@@ -104,16 +104,14 @@ export function CinematicIntro() {
     const smooth = (x: number, y: number) => {const a = Math.floor(x), b = Math.floor(y), u = x-a, v = y-b, s = u*u*(3-2*u), t = v*v*(3-2*v); return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;};
     for (let y=0; y<mask.height; y++) for (let x=0; x<mask.width; x++) noise[y*mask.width+x] = .66*smooth(x/12,y/12)+.25*smooth(x/4,y/4)+.09*hash(x,y);
     const maskCache = new Map<number, string>();
-    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, holdTimer: ReturnType<typeof setTimeout> | undefined, holdY: number | null = null, transferHeld = false, transferRunning = false;
+    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const align = () => {corridor.style.setProperty('--notice-width', `${notice.offsetWidth}px`); corridor.style.setProperty('--notice-height', `${notice.offsetHeight}px`);};
     const observer = new ResizeObserver(align); observer.observe(notice); align();
-    const release = () => {clearTimeout(holdTimer); holdY = null;};
     const sync = () => {
       raf = 0;
       if (motion.matches) return;
       const rect = root.getBoundingClientRect(), span = Math.max(1, root.offsetHeight - window.innerHeight);
-      if (holdY !== null && Math.abs(window.scrollY-holdY)>1) {window.scrollTo({top: holdY, behavior:'instant'}); return;}
       const transferSpan = Math.min(window.innerHeight*.95, span*.25);
       const introSpan = Math.max(1, span-transferSpan);
       const p = clamp(-rect.top/introSpan), point = p*5;
@@ -136,17 +134,6 @@ export function CinematicIntro() {
       }
       cinema.style.pointerEvents=transit>0?'none':'auto';
       cinema.inert=transit>0;
-      if (transit===0 && p<.97) transferHeld=false;
-      if (!transferHeld && transit>=.025 && transit<.9) {
-        transferHeld=true;
-        holdY=window.scrollY+rect.top+introSpan+transferSpan*.12;
-        window.scrollTo({top:holdY,behavior:'instant'});
-        holdTimer=setTimeout(() => {
-          release();
-          window.scrollTo({top:window.scrollY+root.getBoundingClientRect().bottom, behavior:'smooth'});
-        },transferHoldMs);
-        request(); return;
-      }
       if (isIntro !== activeRef.current) {
         activeRef.current = isIntro; setIntroActive(isIntro);
         window.dispatchEvent(new CustomEvent('cinematic-state', {detail:{active:isIntro, sound:soundRef.current}}));
@@ -157,20 +144,36 @@ export function CinematicIntro() {
       }
       let current = 4;
       for (let i=0; i<5; i++) if (point < boundaries[i+1]) {current=i; break;}
+      if (current !== lastScene) {
+        lastScene = current;
+        sceneStartedAt = performance.now();
+        sceneElapsed = 0;
+        if (soundRef.current && current > 0) {
+          const effect = audio.current[current === 2 ? 'reveal' : current === 1 ? 'rise' : 'whoosh'];
+          if (effect) {effect.currentTime = 0; void effect.play().catch(() => {});}
+        }
+      }
+      sceneElapsed = clamp((performance.now() - sceneStartedAt) / (sceneDurations[current] * 1000));
       const scaled = current + clamp((point-boundaries[current])/(boundaries[current+1]-boundaries[current]));
-      const opening = Math.round(clamp(scaled / .72) * 60) / 60;
-      const origin = Math.round(clamp((scaled - 4.12) / .65) * 60) / 60;
+      const scrollOpening = clamp(scaled / .72);
+      const opening = Math.round((current === 0 ? Math.max(scrollOpening, sceneElapsed) : scrollOpening) * 60) / 60;
+      const scrollOrigin = clamp((scaled - 4.12) / .65);
+      const origin = Math.round((current === 4 ? Math.max(scrollOrigin, sceneElapsed) : scrollOrigin) * 60) / 60;
       if (opening !== lastOpening || origin !== lastOrigin) {
         lastOpening=opening; lastOrigin=origin; setInkProgress({opening, origin});
       }
       scenes.forEach((scene, i) => {
-        const local = clamp(scaled-i), travel = local*local*(3-2*local);
-        const blend = i===2 ? clamp((local-.92)/.08) : i===4 ? 0 : clamp((local-.68)/.32);
+        const scrollLocal = clamp(scaled-i);
+        const local = i === current ? Math.max(scrollLocal, sceneElapsed) : scrollLocal;
+        const travel = local*local*(3-2*local);
+        const blend = i===2 ? clamp((scrollLocal-.92)/.08) : i===4 ? 0 : clamp((scrollLocal-.68)/.32);
         scene.style.setProperty('--local', String(local)); scene.style.setProperty('--travel', String(travel));
+        scene.style.setProperty('--scene-reveal', String(i === current ? sceneElapsed : 0));
         scene.style.opacity = String(i===current ? 1-blend : i===current+1 ? blend : 0);
         scene.classList.toggle('on', i===current); scene.setAttribute('aria-hidden', String(i!==current));
       });
-      const local = clamp(scaled-2), scan = clamp((local-.24)/.38);
+      const posterLocal = Math.max(clamp(scaled-2), current === 2 ? sceneElapsed : 0);
+      const local = posterLocal, scan = clamp((local-.24)/.38);
       poster.style.setProperty('--scan-progress', String(scan));
       poster.style.setProperty('--scan-visible', String(scan>0 && scan<1 ? Math.min(1,scan*12,(1-scan)*12) : 0));
       const amount = Math.round(clamp((local-.66)/.28)*24);
@@ -192,24 +195,17 @@ export function CinematicIntro() {
       root.style.setProperty('--intro-progress', `${clamp(-rect.top/span)*100}%`);
       const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} / 05`;
       const replay = frame.querySelector<HTMLElement>('#intro-replay'); if (replay) replay.hidden = p<.98;
-      if (current!==lastScene) {
-        lastScene = current;
-        if (soundRef.current && current>0) {
-          const effect = audio.current[current===2 ? 'reveal' : current===1 ? 'rise' : 'whoosh'];
-          if (effect) {effect.currentTime=0; void effect.play().catch(() => {});}
-        }
-      }
+      if (sceneElapsed < 1) request();
     };
     const request = () => {if (!raf) raf = window.requestAnimationFrame(sync);};
     skipRef.current = () => {
-      release(); transferHeld=true;
       window.scrollTo({top:window.scrollY+root.getBoundingClientRect().bottom, behavior:'instant'});
       window.requestAnimationFrame(() => document.getElementById('content')?.focus({preventScroll:true}));
     };
-    const replay = () => {release(); transferHeld=true; window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});};
+    const replay = () => {window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});};
     window.addEventListener('scroll',request,{passive:true}); window.addEventListener('resize',request); window.addEventListener('cinematic-replay',replay);
     sync();
-    return () => {release(); observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
+    return () => {observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
   }, []);
 
   const skip = () => skipRef.current();
