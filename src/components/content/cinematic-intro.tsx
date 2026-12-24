@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState, type RefObject} from 'react';
 import {cinematicInk, cinematicScenes, cinematicSelection, cinematicTransfer} from '@/data/cinematic';
+import {boilPlugin} from 'tegaki/core';
 import {TegakiRenderer} from 'tegaki';
 import caveat from 'tegaki/fonts/caveat';
 import {assetPath} from '@/lib/asset-path';
@@ -11,6 +12,7 @@ import './cinematic.css';
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const sceneDurations = [5.2, 6.2, 9.5, 6.2, 5];
+const inkMotion = [boilPlugin({drawings: 3, fps: 24, amount: .002, detail: .2, width: .02})];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
   html: html.replaceAll('src="', `src="${assetPath('/cinematic/')}`),
@@ -335,7 +337,7 @@ export function CinematicIntro() {
             <div className="archive-kicker">{cinematicInk.kicker}</div>
             <div className="timeline-track" aria-hidden="true"><i/><i/><i/><i/><i/></div>
             <div className="archive-title ink-opening">
-              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} time={{mode:'uncontrolled', duration:2.4, delay:index * .85, playing:activeScene===0}}>{line}</TegakiRenderer>)}
+              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} plugins={inkMotion} time={{mode:'uncontrolled', duration:1.7, delay:index * .48, playing:activeScene===0}}>{line}</TegakiRenderer>)}
             </div>
             <div className="archive-meta">{cinematicInk.subject}</div>
           </div> : <>
@@ -347,7 +349,7 @@ export function CinematicIntro() {
               <ul>{cinematicSelection.skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
             </aside>}
             {i===4 && <div className="walk-title"><span>{cinematicInk.chapter}</span>
-              <div className="ink-origin"><TegakiRenderer font={caveat} time={{mode:'uncontrolled',duration:2.6,playing:activeScene===4}}>{cinematicInk.origin}</TegakiRenderer></div>
+              <div className="ink-origin"><TegakiRenderer font={caveat} plugins={inkMotion} time={{mode:'uncontrolled',duration:1.8,playing:activeScene===4}}>{cinematicInk.origin}</TegakiRenderer></div>
             </div>}
           </>}
         </div>)}
