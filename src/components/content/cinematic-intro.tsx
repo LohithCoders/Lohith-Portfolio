@@ -10,7 +10,7 @@ import './cinematic.css';
 
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const sceneDurations = [2, 2.15, 5.2, 3.4, 1.7];
+const sceneDurations = [5.2, 6.2, 9.5, 6.2, 5];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
   html: html.replaceAll('src="', `src="${assetPath('/cinematic/')}`),
@@ -67,6 +67,7 @@ export function CinematicIntro() {
   const [introActive, setIntroActive] = useState(true);
   const [transferring, setTransferring] = useState(false);
   const [departing, setDeparting] = useState(false);
+  const [temporalWarning, setTemporalWarning] = useState(false);
   const [inkProgress, setInkProgress] = useState({opening: 0, origin: 0});
   const activeRef = useRef(true);
   const audio = useRef<Record<string, HTMLAudioElement>>({});
@@ -135,14 +136,10 @@ export function CinematicIntro() {
     const smooth = (x: number, y: number) => {const a = Math.floor(x), b = Math.floor(y), u = x-a, v = y-b, s = u*u*(3-2*u), t = v*v*(3-2*v); return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;};
     for (let y=0; y<mask.height; y++) for (let x=0; x<mask.width; x++) noise[y*mask.width+x] = .66*smooth(x/12,y/12)+.25*smooth(x/4,y/4)+.09*hash(x,y);
     const maskCache = new Map<number, string>();
-    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, initialAutoStarted = false, manualScene = -1, scheduledScene = -1;
+    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, manualScene = -1, scheduledScene = -1;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const align = () => {corridor.style.setProperty('--notice-width', `${notice.offsetWidth}px`); corridor.style.setProperty('--notice-height', `${notice.offsetHeight}px`);};
     const observer = new ResizeObserver(align); observer.observe(notice); align();
-    const setCue = (message: string) => {
-      const cue = frame.querySelector<HTMLElement>('.scroll-cue span:last-child');
-      if (cue) cue.textContent = message;
-    };
     const cancelAutoMovement = () => {
       if (autoScrollRaf) window.cancelAnimationFrame(autoScrollRaf);
       if (autoTimer !== undefined) window.clearTimeout(autoTimer);
@@ -178,7 +175,7 @@ export function CinematicIntro() {
     const interruptAuto = () => {
       manualScene = lastScene;
       cancelAutoMovement();
-      setCue('SCROLL TO EXPLORE ↓');
+      setTemporalWarning(false);
     };
     const sync = () => {
       raf = 0;
@@ -277,31 +274,26 @@ export function CinematicIntro() {
       root.style.setProperty('--intro-progress', `${clamp(-rect.top/span)*100}%`);
       const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} / 05`;
       const replay = frame.querySelector<HTMLElement>('#intro-replay'); if (replay) replay.hidden = p<.98;
-      if (current === 2 && sceneElapsed >= 1 && scheduledScene !== 2 && manualScene !== 2) {
-        scheduledScene = 2;
-        setCue('TEMPORAL WARNING / HOLD POSITION ↓');
-        scrollToPoint(3.03, 1.25);
-      }
-      if (current === 3 && sceneElapsed >= 1 && scheduledScene !== 3 && manualScene !== 3) {
-        scheduledScene = 3;
-        setCue('WARNING / NEXT VARIANT ↓');
-        scrollToPoint(4.03, 1.15);
+      if (current < 4 && sceneElapsed >= 1 && scheduledScene !== current && manualScene !== current) {
+        scheduledScene = current;
+        scrollToPoint(current + 1.03, current === 2 ? 1.45 : 1.2);
       }
       if (current === 4 && sceneElapsed >= 1 && scheduledScene !== 4 && manualScene !== 4) {
         scheduledScene = 4;
-        setCue('SCROLL TO SKIP TRANSFER ↓');
+        setTemporalWarning(true);
         autoTimer = window.setTimeout(() => {
           autoTimer = undefined;
-          if (lastScene !== 4 || manualScene === 4) return;
+          if (lastScene !== 4 || manualScene === 4) {setTemporalWarning(false); return;}
+          setTemporalWarning(false);
           const {documentTop, introSpan, transferSpan} = geometry();
-          scrollTo(documentTop + introSpan + transferSpan * .12, .8, () => {
+          scrollTo(documentTop + introSpan + transferSpan * .12, 1.1, () => {
             if (manualScene === 4) return;
             autoTimer = window.setTimeout(() => {
               autoTimer = undefined;
               continueToPortfolio();
             }, 2800);
           });
-        }, 2000);
+        }, 1650);
       }
       if (sceneElapsed < 1) request();
     };
@@ -322,17 +314,6 @@ export function CinematicIntro() {
     window.addEventListener('keydown',onKeyDown);
     window.addEventListener('scroll',request,{passive:true}); window.addEventListener('resize',request); window.addEventListener('cinematic-replay',replay);
     sync();
-    if (!motion.matches) {
-      autoTimer = window.setTimeout(() => {
-        autoTimer = undefined;
-        const {documentTop, introSpan} = geometry();
-        if (!initialAutoStarted && manualScene < 0 && window.scrollY <= documentTop + 12) {
-          initialAutoStarted = true;
-          setCue('SCROLL TO TAKE CONTROL ↓');
-          scrollTo(documentTop + introSpan * 2.03 / 5, 4.6, () => setCue('SCROLL TO EXPLORE ↓'));
-        }
-      }, 550);
-    }
     return () => {cancelAutoMovement(); observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('wheel',interruptAuto);window.removeEventListener('touchstart',interruptAuto);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
   }, []);
 
@@ -376,11 +357,12 @@ export function CinematicIntro() {
             </div>}
           </>}
         </div>)}
-        <div className="scroll-cue"><span id="scene-count">01 / 05</span><span>SCROLL TO EXPLORE ↓</span></div><div className="intro-progress" />
+        <div className="scroll-cue" aria-label="Cinematic sequence progress"><span id="scene-count">01 / 05</span></div><div className="intro-progress" />
       </div>
       <TransferSequence running={transferring} transferRef={transfer}/>
       <button type="button" className="cinematic-skip" onClick={skip}>Skip intro ↗</button>
     </div>
+    <div className={`temporal-warning${temporalWarning?' is-active':''}`} aria-hidden={!temporalWarning}><span>TEMPORAL WARNING / VARIANT TRANSFER</span></div>
     <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER / TIMELINE LOCKED</span><i/></div>
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
