@@ -31,6 +31,12 @@ export const cinematicTransfer = {
   reconstructing: 'Reconstructing at destination',
   arrival: 'Destination acquired',
 } as const;
+export const cinematicSelection = {
+  status: 'EXTRAORDINARY VARIANT SELECTED',
+  role: 'RESEARCHER',
+  label: 'KEY SKILLS',
+  skills: ['AI / ML', 'Generative AI', 'Multi-Agent Systems', 'Automation'],
+} as const;
 export const cinematicInk = {
   kicker: 'TEMPORAL ARCHIVE / RECORD 001',
   subject: 'SUBJECT - B. LOHITH REDDY',

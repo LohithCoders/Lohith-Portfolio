@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState, type RefObject} from 'react';
-import {cinematicInk, cinematicScenes, cinematicTransfer} from '@/data/cinematic';
+import {cinematicInk, cinematicScenes, cinematicSelection, cinematicTransfer} from '@/data/cinematic';
 import {TegakiRenderer} from 'tegaki';
 import caveat from 'tegaki/fonts/caveat';
 import {assetPath} from '@/lib/asset-path';
@@ -10,18 +10,18 @@ import './cinematic.css';
 
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const sceneDurations = [1.8, 2.1, 3.8, 2.8, 1.55];
+const sceneDurations = [2, 2.15, 5.2, 3.4, 1.7];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
   html: html.replaceAll('src="', `src="${assetPath('/cinematic/')}`),
 }));
 
-function TransferSequence({running, transferRef, onContinue}: {
+function TransferSequence({running, transferRef}: {
   running: boolean;
   transferRef: RefObject<HTMLDivElement | null>;
-  onContinue: () => void;
 }) {
   return <div ref={transferRef} className={`transfer-sequence${running?' is-running':''}`} aria-label={cinematicTransfer.heading}>
+    <div className="transfer-rings" aria-hidden="true"><i/><i/><i/></div>
     <div className="transfer-console">
       <div className="transfer-heading"><span>{cinematicTransfer.heading}</span><span>ESA / TRANSIT</span></div>
       <svg className="transfer-diagram" viewBox="0 0 720 320" role="img" aria-label="A traveler crosses a temporal gateway into the destination timeline">
@@ -49,7 +49,7 @@ function TransferSequence({running, transferRef, onContinue}: {
       </svg>
       <div className="transfer-endpoints"><span>{cinematicTransfer.origin}</span><span>{cinematicTransfer.destination}</span></div>
       <div className="transfer-meter"><i/></div>
-      <div className="transfer-status"><span className="transfer-pending">{cinematicTransfer.status}</span><span className="transfer-crossing">{cinematicTransfer.crossing}</span><span className="transfer-reconstructing">{cinematicTransfer.reconstructing}</span><span className="transfer-arrived">{cinematicTransfer.arrival}</span><button type="button" onClick={onContinue}>Continue ↗</button></div>
+      <div className="transfer-status"><span className="transfer-pending">{cinematicTransfer.status}</span><span className="transfer-crossing">{cinematicTransfer.crossing}</span><span className="transfer-reconstructing">{cinematicTransfer.reconstructing}</span><span className="transfer-arrived">{cinematicTransfer.arrival}</span></div>
     </div>
   </div>;
 }
@@ -66,11 +66,41 @@ export function CinematicIntro() {
   const [hint, setHint] = useState(false);
   const [introActive, setIntroActive] = useState(true);
   const [transferring, setTransferring] = useState(false);
+  const [departing, setDeparting] = useState(false);
   const [inkProgress, setInkProgress] = useState({opening: 0, origin: 0});
   const activeRef = useRef(true);
   const audio = useRef<Record<string, HTMLAudioElement>>({});
   const soundRef = useRef(false);
   const skipRef = useRef<() => void>(() => {});
+  const cancelAutoMovementRef = useRef<() => void>(() => {});
+  const departureTimers = useRef<number[]>([]);
+
+  const continueToPortfolio = () => {
+    if (departureTimers.current.length) return;
+    cancelAutoMovementRef.current();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      skipRef.current();
+      return;
+    }
+    setDeparting(true);
+    departureTimers.current = [
+      window.setTimeout(() => {
+        const content = document.getElementById('content');
+        const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY;
+        window.scrollTo({top: target, behavior: 'instant'});
+        activeRef.current = false;
+        setIntroActive(false);
+        soundRef.current = false;
+        setSound(false);
+        setHint(false);
+        Object.values(audio.current).forEach(player => {player.pause(); player.currentTime = 0;});
+        window.dispatchEvent(new CustomEvent('cinematic-state', {detail: {active: false, sound: false}}));
+      }, 760),
+      window.setTimeout(() => {setDeparting(false); departureTimers.current = [];}, 1480),
+    ];
+  };
+
+  useEffect(() => () => departureTimers.current.forEach(timer => window.clearTimeout(timer)), []);
 
   useEffect(() => {
     const files = {clock: 'original-clock-loop.wav', rise: 'pixabay-riser.mp3', whoosh: 'pixabay-whoosh.mp3', reveal: 'extraordinary-reveal.wav'};
@@ -94,7 +124,8 @@ export function CinematicIntro() {
     const poster = frame.querySelector<HTMLElement>('.case-file');
     const notice = frame.querySelector<HTMLElement>('.hire-notice');
     const corridor = frame.querySelector<HTMLElement>('.corridor-scene');
-    if (!cinema || !poster || !notice || !corridor) return;
+    const titleScene = frame.querySelector<HTMLElement>('.title-scene');
+    if (!cinema || !poster || !notice || !corridor || !titleScene) return;
     const mask = document.createElement('canvas');
     mask.width = 112; mask.height = 140;
     const ctx = mask.getContext('2d');
@@ -118,6 +149,7 @@ export function CinematicIntro() {
       autoScrollRaf = 0;
       autoTimer = undefined;
     };
+    cancelAutoMovementRef.current = cancelAutoMovement;
     const scrollTo = (target: number, duration: number, onComplete?: () => void) => {
       cancelAutoMovement();
       const start = window.scrollY;
@@ -219,7 +251,14 @@ export function CinematicIntro() {
       poster.style.setProperty('--scan-progress', String(scan));
       poster.style.setProperty('--scan-visible', String(scan>0 && scan<1 ? Math.min(1,scan*12,(1-scan)*12) : 0));
       const dissolveLocal = clamp(scaled - 2);
-      const amount = local >= .62 && dissolveLocal >= .66 ? Math.round(clamp((dissolveLocal-.66)/.28)*24) : 0;
+      const disposal = current === 2 ? clamp((sceneElapsed-.88)/.12) : 0;
+      const manualDispose = local >= .62 ? clamp((dissolveLocal-.95)/.05) : 0;
+      const amount = Math.round(Math.max(disposal, manualDispose)*24);
+      const skillsReady = current === 2 && local >= .62;
+      titleScene.classList.toggle('skills-ready', skillsReady);
+      titleScene.classList.toggle('disposing', current === 2 && sceneElapsed >= .88);
+      const brief = titleScene.querySelector<HTMLElement>('.variant-brief');
+      if (brief) brief.setAttribute('aria-hidden', String(!skillsReady || (current === 2 && sceneElapsed >= .99)));
       if (amount !== lastMask && ctx && pixels) {
         lastMask = amount;
         if (!amount) poster.style.maskImage = 'none';
@@ -238,9 +277,14 @@ export function CinematicIntro() {
       root.style.setProperty('--intro-progress', `${clamp(-rect.top/span)*100}%`);
       const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} / 05`;
       const replay = frame.querySelector<HTMLElement>('#intro-replay'); if (replay) replay.hidden = p<.98;
+      if (current === 2 && sceneElapsed >= 1 && scheduledScene !== 2 && manualScene !== 2) {
+        scheduledScene = 2;
+        setCue('TEMPORAL WARNING / HOLD POSITION ↓');
+        scrollToPoint(3.03, 1.25);
+      }
       if (current === 3 && sceneElapsed >= 1 && scheduledScene !== 3 && manualScene !== 3) {
         scheduledScene = 3;
-        setCue('SCROLL TO TAKE CONTROL ↓');
+        setCue('WARNING / NEXT VARIANT ↓');
         scrollToPoint(4.03, 1.15);
       }
       if (current === 4 && sceneElapsed >= 1 && scheduledScene !== 4 && manualScene !== 4) {
@@ -254,9 +298,8 @@ export function CinematicIntro() {
             if (manualScene === 4) return;
             autoTimer = window.setTimeout(() => {
               autoTimer = undefined;
-              const latest = geometry();
-              scrollTo(latest.documentTop + root.offsetHeight - window.innerHeight, .85);
-            }, 2600);
+              continueToPortfolio();
+            }, 2800);
           });
         }, 2000);
       }
@@ -264,7 +307,10 @@ export function CinematicIntro() {
     };
     const request = () => {if (!raf) raf = window.requestAnimationFrame(sync);};
     skipRef.current = () => {
-      window.scrollTo({top:window.scrollY+root.getBoundingClientRect().bottom, behavior:'instant'});
+      cancelAutoMovement();
+      const content = document.getElementById('content');
+      const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY + root.getBoundingClientRect().bottom;
+      window.scrollTo({top:target, behavior:'instant'});
       window.requestAnimationFrame(() => document.getElementById('content')?.focus({preventScroll:true}));
     };
     const replay = () => {window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});};
@@ -319,6 +365,12 @@ export function CinematicIntro() {
             <div className="archive-meta">{cinematicInk.subject}</div>
           </div> : <>
             <div className="scene-art" dangerouslySetInnerHTML={{__html:html}} />
+            {i===2 && <aside className="variant-brief" aria-hidden="true" aria-label="Variant selection and key skills">
+              <span className="variant-brief__status">{cinematicSelection.status}</span>
+              <strong>{cinematicSelection.role}</strong>
+              <span className="variant-brief__label">{cinematicSelection.label}</span>
+              <ul>{cinematicSelection.skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
+            </aside>}
             {i===4 && <div className="walk-title"><span>{cinematicInk.chapter}</span>
               <div className="ink-origin"><TegakiRenderer font={caveat} time={{mode:'controlled',value:inkProgress.origin,unit:'progress'}}>{cinematicInk.origin}</TegakiRenderer></div>
             </div>}
@@ -326,9 +378,10 @@ export function CinematicIntro() {
         </div>)}
         <div className="scroll-cue"><span id="scene-count">01 / 05</span><span>SCROLL TO EXPLORE ↓</span></div><div className="intro-progress" />
       </div>
-      <TransferSequence running={transferring} transferRef={transfer} onContinue={skip}/>
+      <TransferSequence running={transferring} transferRef={transfer}/>
       <button type="button" className="cinematic-skip" onClick={skip}>Skip intro ↗</button>
     </div>
+    <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER / TIMELINE LOCKED</span><i/></div>
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}
