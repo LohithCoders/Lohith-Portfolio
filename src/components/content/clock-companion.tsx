@@ -5,7 +5,7 @@ import {useEffect, useRef, useState, type KeyboardEvent, type PointerEvent} from
 import {companionArtwork} from '@/data/cinematic';
 
 type Position = {x: number; y: number};
-type Action = 'acting' | 'tapping' | 'walking' | '';
+type Action = 'acting' | 'tapping' | 'rolling' | '';
 
 const sceneObstacles: Record<number, string[]> = {
   0: ['.archive-title', '.archive-kicker', '.archive-meta', '.timeline-track'],
@@ -14,31 +14,34 @@ const sceneObstacles: Record<number, string[]> = {
   4: ['.walk-title'],
 };
 
-function findOpenSpot(root: HTMLDivElement, scene: number): Position | null {
-  const width = root.offsetWidth || Math.min(window.innerWidth * .2, 150);
-  const height = root.offsetHeight || width * 1.05;
-  const rightLimit = Math.max(8, window.innerWidth - width - 14);
-  const bottomLimit = Math.max(8, window.innerHeight - height - 90);
+function getSceneObstacles(root: HTMLDivElement, scene: number): DOMRect[] {
   const activeScene = root.closest('.cinematic-host')?.querySelector<HTMLElement>('.scene.on');
-  const obstacles = [
+  const elements = [
     ...((sceneObstacles[scene] ?? []).flatMap(selector => activeScene ? [...activeScene.querySelectorAll<HTMLElement>(selector)] : [])),
     ...document.querySelectorAll<HTMLElement>('.cinematic-host .hud, .cinematic-host .cinematic-skip, .cinematic-host .sound-orb'),
   ].filter(element => {
     const style = getComputedStyle(element);
     return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > .35;
-  }).map(element => element.getBoundingClientRect());
+  });
+  const obstacles = elements.map(element => element.getBoundingClientRect());
+  if (scene === 4) obstacles.push(new DOMRect(window.innerWidth * .43, window.innerHeight * .09, window.innerWidth * .34, window.innerHeight * .5));
+  return obstacles;
+}
 
-  if (scene === 4) {
-    const screen = {left: window.innerWidth * .43, top: window.innerHeight * .09, right: window.innerWidth * .77, bottom: window.innerHeight * .59};
-    obstacles.push(screen as DOMRect);
-  }
-
+function findOpenSpot(root: HTMLDivElement, scene: number): Position | null {
+  const width = root.offsetWidth || Math.min(window.innerWidth * .2, 150);
+  const height = root.offsetHeight || width * 1.05;
+  const rightLimit = Math.max(8, window.innerWidth - width - 14);
+  const bottomLimit = Math.max(8, window.innerHeight - height - 18);
+  const preferred = scene === 0 ? [.69, .48] : scene === 1 ? [.88, .35] : scene === 4 ? [.26, .69] : null;
   const candidates = [
+    ...(preferred ? [preferred] : []),
     [.035, .12], [.78, .12], [.035, .68], [.78, .66],
     [.035, .4], [.78, .4], [.4, .08], [.4, .68],
   ].map(([x, y]) => ({x: Math.min(rightLimit, Math.round(window.innerWidth * x)), y: Math.min(bottomLimit, Math.round(window.innerHeight * y))}));
+  const obstacles = getSceneObstacles(root, scene);
   let best: {position: Position; cost: number; overlap: number} | undefined;
-  for (const position of candidates) {
+  for (const [index, position] of candidates.entries()) {
     const box = {left: position.x, top: position.y, right: position.x + width, bottom: position.y + height};
     let overlap = 0;
     for (const obstacle of obstacles) {
@@ -47,10 +50,36 @@ function findOpenSpot(root: HTMLDivElement, scene: number): Position | null {
     }
     const previous = root.getBoundingClientRect();
     const distance = Math.hypot(position.x - previous.left, position.y - previous.top);
-    const cost = overlap * 1000 - Math.min(distance / Math.max(window.innerWidth, window.innerHeight), 1) * 2;
+    const cost = overlap * 1000 + index * 2 - Math.min(distance / Math.max(window.innerWidth, window.innerHeight), 1) * .05;
     if (!best || cost < best.cost) best = {position, cost, overlap};
   }
   return best && best.overlap < .22 ? best.position : null;
+}
+
+function circularPath(start: Position, end: Position, width: number, height: number, obstacles: DOMRect[]): Position[] {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 28) return [end];
+  const ux = dx / distance, uy = dy / distance, radius = distance / 2;
+  const midpoint = {x: (start.x + end.x) / 2, y: (start.y + end.y) / 2};
+  const bounds = {left: 8, top: 8, right: window.innerWidth - width - 8, bottom: window.innerHeight - height - 16};
+  const paths = [1, -1].map(side => Array.from({length: 9}, (_, index) => {
+    const angle = Math.PI * index / 8;
+    return {
+      x: midpoint.x - ux * radius * Math.cos(angle) - uy * radius * Math.sin(angle) * side,
+      y: midpoint.y - uy * radius * Math.cos(angle) + ux * radius * Math.sin(angle) * side,
+    };
+  }));
+  const cost = (path: Position[]) => path.slice(1, -1).reduce((total, point) => {
+    const box = {left: point.x, top: point.y, right: point.x + width, bottom: point.y + height};
+    const outside = Math.max(0, bounds.left - box.left) + Math.max(0, bounds.top - box.top) + Math.max(0, box.right - bounds.right) + Math.max(0, box.bottom - bounds.bottom);
+    const covered = obstacles.reduce((sum, obstacle) => sum + Math.max(0, Math.min(box.right, obstacle.right) - Math.max(box.left, obstacle.left)) * Math.max(0, Math.min(box.bottom, obstacle.bottom) - Math.max(box.top, obstacle.top)) / Math.max(1, width * height), 0);
+    return total + outside * 8 + covered * 18;
+  }, 0);
+  const selected = cost(paths[0]) <= cost(paths[1]) ? paths[0] : paths[1];
+  selected[0] = start;
+  selected[selected.length - 1] = end;
+  return selected;
 }
 
 export function ClockCompanion({scene, hint, onEnable, onDismiss}: {
@@ -91,14 +120,21 @@ export function ClockCompanion({scene, hint, onEnable, onDismiss}: {
         return;
       }
       const previous = currentPosition.current;
-      const heading = destination.x >= previous.x ? 1 : -1;
-      await controls.start({opacity: 1, rotateY: heading * 58, rotate: heading * 8, transition: {duration: .2, ease: 'easeInOut'}});
+      const path = circularPath(previous, destination, element.offsetWidth, element.offsetHeight, getSceneObstacles(element, scene));
+      setAction('rolling');
+      await new Promise(resolve => window.setTimeout(resolve, 150));
       if (cancelled) return;
-      setAction('walking');
-      await controls.start({x: destination.x, y: destination.y, transition: {duration: .82, ease: [.22, .7, .2, 1]}});
+      await controls.start({
+        x: path.map(point => point.x),
+        y: path.map(point => point.y),
+        rotate: [0, 45, 90, 180, 270, 315, 360],
+        opacity: 1,
+        transition: {duration: 1.18, ease: 'easeInOut'},
+      });
       if (cancelled) return;
       currentPosition.current = destination;
-      await controls.start({rotateY: 0, rotate: 0, transition: {duration: .18, ease: 'easeOut'}});
+      controls.set({x: destination.x, y: destination.y, rotate: 0, rotateY: 0, opacity: 1});
+      await new Promise(resolve => window.setTimeout(resolve, 110));
       if (!cancelled) setAction('');
     };
 
@@ -113,6 +149,8 @@ export function ClockCompanion({scene, hint, onEnable, onDismiss}: {
     window.addEventListener('resize', onResize);
     return () => {
       cancelled = true;
+      const bounds = element.getBoundingClientRect();
+      currentPosition.current = {x: bounds.left, y: bounds.top};
       controls.stop();
       window.removeEventListener('resize', onResize);
     };

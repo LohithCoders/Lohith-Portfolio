@@ -337,7 +337,7 @@ export function CinematicIntro() {
             <div className="archive-kicker">{cinematicInk.kicker}</div>
             <div className="timeline-track" aria-hidden="true"><i/><i/><i/><i/><i/></div>
             <div className="archive-title ink-opening">
-              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} plugins={inkMotion} time={{mode:'uncontrolled', duration:1.7, delay:index * .48, playing:activeScene===0}}>{line}</TegakiRenderer>)}
+              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} plugins={inkMotion} time={{mode:'uncontrolled', duration:1.7, delay:index * 1.78, playing:activeScene===0}}>{line}</TegakiRenderer>)}
             </div>
             <div className="archive-meta">{cinematicInk.subject}</div>
           </div> : <>
