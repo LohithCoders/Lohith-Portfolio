@@ -3,10 +3,13 @@
 import {Canvas,useFrame,useThree} from '@react-three/fiber';
 import {Line,useCursor} from '@react-three/drei';
 import {usePathname,useRouter} from 'next/navigation';
+import {createPortal} from 'react-dom';
 import {Suspense,useEffect,useMemo,useRef,useState,useCallback,type RefObject} from 'react';
 import * as THREE from 'three';
 import {sceneCenter,sceneNodes,scenePosition,type SceneNode,type ScenePosition} from '@/data/scene';
 import {JourneyWorld} from './journey-world';
+import {MissMinutesCompanion} from './miss-minutes-companion';
+import './miss-minutes-companion.css';
 
 type SceneRuntimeProps={reducedMotion:boolean};
 
@@ -389,6 +392,13 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
   const [hovered,setHovered]=useState<SceneNode|null>(null);
   const [scrollProgress,setScrollProgress]=useState(0);
   const [orbitProgress,setOrbitProgress]=useState(0);
+  const [heroVisible,setHeroVisible]=useState(false);
+  const [companionEnabled,setCompanionEnabled]=useState(true);
+  const [companionMounted,setCompanionMounted]=useState(true);
+  const [companionPaused,setCompanionPaused]=useState(false);
+  const [companionFailed,setCompanionFailed]=useState(false);
+  const greeted=useRef(false);
+  const companionUnmountTimer=useRef<number|undefined>(undefined);
   const labelElements=useRef(new Map<string,HTMLButtonElement>());
 
   useEffect(()=>{
@@ -403,6 +413,17 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
     q.addEventListener('change',u);
     return()=>q.removeEventListener('change',u);
   },[]);
+
+  useEffect(()=>{
+    if(pathname!=='/')return;
+    const hero=document.querySelector('.hero-section');
+    if(!hero)return;
+    const observer=new IntersectionObserver(([entry])=>setHeroVisible((entry?.intersectionRatio??0)>.2),{threshold:[.2,.9]});
+    observer.observe(hero);
+    return()=>observer.disconnect();
+  },[pathname]);
+
+  useEffect(()=>()=>{if(companionUnmountTimer.current!==undefined)window.clearTimeout(companionUnmountTimer.current);},[]);
 
   useEffect(()=>{
     const root=document.querySelector('.scene-shell');
@@ -441,6 +462,14 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
     router.push(node.href);
   },[router]);
 
+  const companionNeeded=pathname==='/'&&heroVisible&&visible;
+  const showCompanion=companionNeeded&&companionMounted&&companionEnabled&&!companionFailed;
+
+  useEffect(()=>{
+    document.body.classList.toggle('has-miss-minutes',showCompanion);
+    return()=>document.body.classList.remove('has-miss-minutes');
+  },[showCompanion]);
+
   return <>
     <Canvas
       className="scene-canvas"
@@ -453,7 +482,7 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
       style={{pointerEvents:'none',opacity:pathname==='/'?1:0}}
     >
       <Suspense fallback={null}>
-        <JourneyWorld progress={scrollProgress} mobile={mobile} reducedMotion={reducedMotion}/>
+        {!showCompanion&&<JourneyWorld progress={scrollProgress} mobile={mobile} reducedMotion={reducedMotion}/>}
         <InteractiveUniverse
           pathname={pathname}
           mobile={mobile}
@@ -466,8 +495,24 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
           labelElements={labelElements}
           enabled={false}
         />
+        {companionNeeded&&companionMounted&&<MissMinutesCompanion
+          enabled={companionEnabled&&!companionFailed}
+          paused={companionPaused}
+          reducedMotion={reducedMotion}
+          greetedRef={greeted}
+          onError={()=>setCompanionFailed(true)}
+        />}
       </Suspense>
     </Canvas>
-
+    {pathname==='/'&&heroVisible&&typeof document!=='undefined'&&createPortal(<>
+      {companionFailed?<p className="miss-minutes-status" role="status">Miss Minutes is unavailable.</p>:<div className="miss-minutes-controls" aria-label="Miss Minutes companion controls">
+        <button type="button" aria-pressed={companionEnabled} onClick={()=>{
+          if(companionEnabled){setCompanionEnabled(false);companionUnmountTimer.current=window.setTimeout(()=>setCompanionMounted(false),680);}
+          else{if(companionUnmountTimer.current!==undefined)window.clearTimeout(companionUnmountTimer.current);setCompanionMounted(true);setCompanionEnabled(true);}
+        }}>{companionEnabled?'Hide companion':'Show companion'}</button>
+        {companionEnabled&&!reducedMotion&&<button type="button" aria-pressed={companionPaused} onClick={()=>setCompanionPaused(value=>!value)}>{companionPaused?'Resume animation':'Pause animation'}</button>}
+        {companionEnabled&&reducedMotion&&<span className="miss-minutes-motion-note">Reduced motion</span>}
+      </div>}
+    </>,document.body)}
   </>;
 }
