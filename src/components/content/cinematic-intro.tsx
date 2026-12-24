@@ -227,9 +227,9 @@ export function CinematicIntro() {
       sceneElapsed = clamp((performance.now() - sceneStartedAt) / (sceneDurations[current] * 1000));
       const scaled = current + clamp((point-boundaries[current])/(boundaries[current+1]-boundaries[current]));
       const scrollOpening = clamp(scaled / .72);
-      const opening = Math.round((current === 0 ? Math.max(scrollOpening, sceneElapsed) : scrollOpening) * 60) / 60;
+      const opening = Math.round((current === 0 ? Math.max(scrollOpening, sceneElapsed) : scrollOpening) * 30) / 30;
       const scrollOrigin = clamp((scaled - 4.12) / .65);
-      const origin = Math.round((current === 4 ? Math.max(scrollOrigin, sceneElapsed) : scrollOrigin) * 60) / 60;
+      const origin = Math.round((current === 4 ? Math.max(scrollOrigin, sceneElapsed) : scrollOrigin) * 30) / 30;
       if (opening !== lastOpening || origin !== lastOrigin) {
         lastOpening=opening; lastOrigin=origin; setInkProgress({opening, origin});
       }
