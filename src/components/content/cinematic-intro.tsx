@@ -68,7 +68,7 @@ export function CinematicIntro() {
   const [transferring, setTransferring] = useState(false);
   const [departing, setDeparting] = useState(false);
   const [temporalWarning, setTemporalWarning] = useState(false);
-  const [inkProgress, setInkProgress] = useState({opening: 0, origin: 0});
+  const [activeScene, setActiveScene] = useState(0);
   const activeRef = useRef(true);
   const audio = useRef<Record<string, HTMLAudioElement>>({});
   const soundRef = useRef(false);
@@ -136,7 +136,7 @@ export function CinematicIntro() {
     const smooth = (x: number, y: number) => {const a = Math.floor(x), b = Math.floor(y), u = x-a, v = y-b, s = u*u*(3-2*u), t = v*v*(3-2*v); return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;};
     for (let y=0; y<mask.height; y++) for (let x=0; x<mask.width; x++) noise[y*mask.width+x] = .66*smooth(x/12,y/12)+.25*smooth(x/4,y/4)+.09*hash(x,y);
     const maskCache = new Map<number, string>();
-    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, manualScene = -1, scheduledScene = -1;
+    let lastMask = -1, lastScene = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, manualScene = -1, scheduledScene = -1;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const align = () => {corridor.style.setProperty('--notice-width', `${notice.offsetWidth}px`); corridor.style.setProperty('--notice-height', `${notice.offsetHeight}px`);};
     const observer = new ResizeObserver(align); observer.observe(notice); align();
@@ -216,6 +216,7 @@ export function CinematicIntro() {
       if (current !== lastScene) {
         if (manualScene === lastScene) manualScene = -1;
         lastScene = current;
+        setActiveScene(current);
         scheduledScene = -1;
         sceneStartedAt = performance.now();
         sceneElapsed = 0;
@@ -226,13 +227,6 @@ export function CinematicIntro() {
       }
       sceneElapsed = clamp((performance.now() - sceneStartedAt) / (sceneDurations[current] * 1000));
       const scaled = current + clamp((point-boundaries[current])/(boundaries[current+1]-boundaries[current]));
-      const scrollOpening = clamp(scaled / .72);
-      const opening = Math.round((current === 0 ? Math.max(scrollOpening, sceneElapsed) : scrollOpening) * 30) / 30;
-      const scrollOrigin = clamp((scaled - 4.12) / .65);
-      const origin = Math.round((current === 4 ? Math.max(scrollOrigin, sceneElapsed) : scrollOrigin) * 30) / 30;
-      if (opening !== lastOpening || origin !== lastOrigin) {
-        lastOpening=opening; lastOrigin=origin; setInkProgress({opening, origin});
-      }
       scenes.forEach((scene, i) => {
         const scrollLocal = clamp(scaled-i);
         const local = i === current ? Math.max(scrollLocal, sceneElapsed) : scrollLocal;
@@ -272,7 +266,7 @@ export function CinematicIntro() {
       frame.style.pointerEvents = isIntro ? 'auto' : 'none';
       frame.style.visibility = isIntro ? 'visible' : 'hidden';
       root.style.setProperty('--intro-progress', `${clamp(-rect.top/span)*100}%`);
-      const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} / 05`;
+      const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} OF 05`;
       const replay = frame.querySelector<HTMLElement>('#intro-replay'); if (replay) replay.hidden = p<.98;
       if (current < 4 && sceneElapsed >= 1 && scheduledScene !== current && manualScene !== current) {
         scheduledScene = current;
@@ -341,7 +335,7 @@ export function CinematicIntro() {
             <div className="archive-kicker">{cinematicInk.kicker}</div>
             <div className="timeline-track" aria-hidden="true"><i/><i/><i/><i/><i/></div>
             <div className="archive-title ink-opening">
-              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} time={{mode:'controlled', value:clamp(inkProgress.opening * 2 - index), unit:'progress'}}>{line}</TegakiRenderer>)}
+              {cinematicInk.opening.map((line, index) => <TegakiRenderer key={line} font={caveat} time={{mode:'uncontrolled', duration:2.4, delay:index * .85, playing:activeScene===0}}>{line}</TegakiRenderer>)}
             </div>
             <div className="archive-meta">{cinematicInk.subject}</div>
           </div> : <>
@@ -353,7 +347,7 @@ export function CinematicIntro() {
               <ul>{cinematicSelection.skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
             </aside>}
             {i===4 && <div className="walk-title"><span>{cinematicInk.chapter}</span>
-              <div className="ink-origin"><TegakiRenderer font={caveat} time={{mode:'controlled',value:inkProgress.origin,unit:'progress'}}>{cinematicInk.origin}</TegakiRenderer></div>
+              <div className="ink-origin"><TegakiRenderer font={caveat} time={{mode:'uncontrolled',duration:2.6,playing:activeScene===4}}>{cinematicInk.origin}</TegakiRenderer></div>
             </div>}
           </>}
         </div>)}
@@ -367,6 +361,6 @@ export function CinematicIntro() {
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}
-    {introActive && !transferring && <ClockCompanion hint={hint} onEnable={toggleSound} onDismiss={()=>setHint(false)}/>}
+    {introActive && !transferring && <ClockCompanion scene={activeScene} hint={hint} onEnable={toggleSound} onDismiss={()=>setHint(false)}/>}
   </div>;
 }
