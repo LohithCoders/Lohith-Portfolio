@@ -8,6 +8,7 @@ import {Suspense,useEffect,useMemo,useRef,useState,useCallback,type RefObject} f
 import * as THREE from 'three';
 import {sceneCenter,sceneNodes,scenePosition,type SceneNode,type ScenePosition} from '@/data/scene';
 import {JourneyWorld} from './journey-world';
+import {TemporalJourneyWorld} from './temporal-journey-world';
 import {MissMinutesCompanion} from './miss-minutes-companion';
 import './miss-minutes-companion.css';
 
@@ -391,6 +392,10 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
   const [visible,setVisible]=useState(true);
   const [hovered,setHovered]=useState<SceneNode|null>(null);
   const [scrollProgress,setScrollProgress]=useState(0);
+  const [journeyVisible,setJourneyVisible]=useState(false);
+  const [journeyProgress,setJourneyProgress]=useState(0);
+  const [journeyFocus,setJourneyFocus]=useState(0);
+  const [journeyAction,setJourneyAction]=useState('overview');
   const [orbitProgress,setOrbitProgress]=useState(0);
   const [heroVisible,setHeroVisible]=useState(false);
   const [companionEnabled,setCompanionEnabled]=useState(true);
@@ -434,6 +439,42 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
     document.addEventListener('visibilitychange',onVis);
     return()=>{obs.disconnect();document.removeEventListener('visibilitychange',onVis);};
   },[]);
+
+  useEffect(()=>{
+    if(pathname!=='/')return;
+    const section=document.getElementById('journey');
+    if(!section)return;
+    const observer=new IntersectionObserver(entries=>setJourneyVisible(entries.some(entry=>entry.isIntersecting)),{rootMargin:'80px 0px 80px 0px',threshold:[0,.12]});
+    observer.observe(section);
+    const milestones=Array.from(section.querySelectorAll<HTMLElement>('.journey-archive-stage'));
+    const milestoneObserver=new IntersectionObserver(entries=>{
+      const visibleEntry=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      const index=milestones.indexOf(visibleEntry?.target as HTMLElement);
+      if(index>=0)setJourneyFocus(index);
+    },{rootMargin:'-32% 0px -38% 0px',threshold:[.1,.35,.65]});
+    milestones.forEach(item=>milestoneObserver.observe(item));
+    const syncProgress=()=>{
+      const bounds=section.getBoundingClientRect();
+      const raw=THREE.MathUtils.clamp((window.innerHeight-bounds.top)/(window.innerHeight+bounds.height),0,1);
+      setJourneyProgress(Math.round(raw*60)/60);
+    };
+    const onControl=(event:Event)=>{
+      const detail=(event as CustomEvent<{stage:number;action:string}>).detail;
+      if(!detail)return;
+      setJourneyFocus(Math.max(-1,Math.min(2,detail.stage)));
+      setJourneyAction(detail.action);
+    };
+    syncProgress();
+    window.addEventListener('scroll',syncProgress,{passive:true});
+    window.addEventListener('resize',syncProgress);
+    window.addEventListener('portfolio:journey-control',onControl);
+    return()=>{
+      observer.disconnect();milestoneObserver.disconnect();
+      window.removeEventListener('scroll',syncProgress);window.removeEventListener('resize',syncProgress);
+      window.removeEventListener('portfolio:journey-control',onControl);
+      setJourneyVisible(false);
+    };
+  },[pathname]);
 
   useEffect(()=>{
     let frame=0;
@@ -482,7 +523,8 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
       style={{pointerEvents:'none',opacity:pathname==='/'?1:0}}
     >
       <Suspense fallback={null}>
-        {!showCompanion&&<JourneyWorld progress={scrollProgress} mobile={mobile} reducedMotion={reducedMotion}/>}
+        {!showCompanion&&!journeyVisible&&<JourneyWorld progress={scrollProgress} mobile={mobile} reducedMotion={reducedMotion}/>}
+        {!showCompanion&&<TemporalJourneyWorld visible={journeyVisible} mobile={mobile} reducedMotion={reducedMotion} progress={journeyProgress} focus={journeyFocus} action={journeyAction}/>}
         <InteractiveUniverse
           pathname={pathname}
           mobile={mobile}

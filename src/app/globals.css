@@ -116,24 +116,67 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
   .scene-tooltip-compact-guide svg{width:10px;height:10px}
 }
 
-/* A quieter editorial timeline carries the journey out of the orbital hero. */
-.journey-chapters{position:relative;isolation:isolate;overflow:hidden}
-.journey-chapters::after{content:"";position:absolute;z-index:-1;inset:12% -10% 0 30%;background:radial-gradient(ellipse at 70% 45%,rgba(110,174,188,.12),transparent 68%);pointer-events:none}
-.journey-chapters>h2{max-width:760px;margin:0 0 clamp(34px,6vw,72px);font:500 clamp(34px,5vw,62px)/1.05 var(--display);letter-spacing:-.045em;color:var(--color-ivory)}
-.journey-chapters__list{border-top:1px solid var(--color-border)}
-.journey-chapter{position:relative;display:grid;grid-template-columns:minmax(72px,12%) minmax(0,1fr);gap:clamp(18px,4vw,58px);padding:clamp(27px,4.2vw,52px) clamp(14px,2.2vw,30px);border-bottom:1px solid var(--color-border);transition:background-color .3s ease,transform .3s ease}
-.journey-chapter:hover{background:rgba(255,255,255,.24);transform:translateX(5px)}
-.journey-chapter__number{align-self:start;color:var(--color-terracotta);font:500 clamp(32px,5vw,62px)/.95 var(--display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.journey-chapter h3{margin:0;color:var(--color-ivory);font:500 clamp(22px,2.7vw,34px)/1.16 var(--display);letter-spacing:-.035em}
-.journey-chapter p{max-width:66ch;margin:12px 0 0;color:var(--color-stone);font-size:clamp(14px,1.35vw,17px);line-height:1.7}
-.journey-chapter .text-link{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:#347d83;font-weight:600}
-.journey-chapter .text-link:focus-visible{outline:2px solid #347d83;outline-offset:4px}
-.journey-chapters.story-visible .journey-chapter{animation:journey-arrive .65s cubic-bezier(.2,.7,.2,1) both}
-.journey-chapters.story-visible .journey-chapter:nth-child(2){animation-delay:100ms}
-.journey-chapters.story-visible .journey-chapter:nth-child(3){animation-delay:200ms}
-@keyframes journey-arrive{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){.journey-chapters{padding-top:64px;padding-bottom:68px}.journey-chapters>h2{margin-bottom:30px}.journey-chapter{grid-template-columns:46px minmax(0,1fr);gap:14px;padding:24px 8px}.journey-chapter__number{font-size:29px}.journey-chapter h3{font-size:22px}.journey-chapter p{font-size:14px;line-height:1.65}.journey-chapter:hover{transform:none}}
-@media(prefers-reduced-motion:reduce){.journey-chapter,.journey-chapters.story-visible .journey-chapter{animation:none;transition:none;opacity:1;transform:none}}
+/* The Journey becomes a temporal archive: three workstations share one lit route. */
+.journey-chapters{z-index:2;width:100%;max-width:none;min-height:min(1040px,100svh);padding:clamp(82px,10vh,132px) clamp(24px,6.2vw,112px) 38px;overflow:hidden;color:#eae3d5;background:linear-gradient(112deg,rgba(16,29,29,.48),rgba(16,29,29,.16) 54%,rgba(16,29,29,.36));isolation:isolate}
+.journey-chapters::after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 48% 47%,rgba(118,217,232,.07),transparent 48%),linear-gradient(180deg,rgba(9,18,18,.28),transparent 26%,rgba(8,15,15,.22));pointer-events:none}
+.journey-archive-heading{position:relative;z-index:2;max-width:860px}
+.journey-archive-heading .eyebrow{display:flex;align-items:center;gap:16px;margin:0 0 14px;color:#f0d5ae;font:600 12px/1.4 var(--mono);letter-spacing:.24em}
+.journey-archive-heading .eyebrow span{width:clamp(54px,10vw,168px);height:1px;background:linear-gradient(90deg,rgba(181,138,87,.9),transparent);transform-origin:left;animation:journey-line-in .8s ease-out both}
+.journey-archive-heading h2{margin:0;color:#eee7d9;font:500 clamp(38px,5vw,70px)/1.03 var(--display);letter-spacing:-.055em;text-shadow:0 4px 28px rgba(0,0,0,.35)}
+.journey-archive-heading h2 em{font-style:normal;color:#ffad60;text-shadow:0 0 26px rgba(255,173,96,.24)}
+.journey-archive-layout{position:relative;z-index:2;min-height:clamp(650px,74vh,820px)}
+.journey-archive-stages{position:absolute;inset:0}
+.journey-archive-stage{position:absolute;display:grid;grid-template-columns:66px minmax(0,1fr);align-items:start;gap:14px;width:min(370px,31vw);padding:0 0 0 15px;border-left:1px solid rgba(181,138,87,.68);color:#eae3d5;transition:opacity .4s ease,transform .4s ease,border-color .4s ease}
+.journey-archive-stage::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:1px;background:linear-gradient(180deg,#ffad60,rgba(181,138,87,.08));opacity:.5}
+.journey-archive-stage--1{left:1.4%;bottom:7%}
+.journey-archive-stage--2{left:40%;top:29%}
+.journey-archive-stage--3{right:0;top:5%}
+.journey-archive-stage.is-active{border-color:#ffad60;transform:translateY(-4px)}
+.journey-archive-marker{width:58px;min-height:50px;display:grid;place-items:center;padding:4px 8px;border:1px solid rgba(255,173,96,.84);border-radius:13px;background:linear-gradient(135deg,rgba(35,39,34,.85),rgba(23,41,43,.72));color:#ffbc75;box-shadow:inset 0 1px rgba(255,255,255,.16),0 0 18px rgba(255,173,96,.1);font:600 25px/1 var(--display);transition:box-shadow .3s ease,background .3s ease,transform .3s ease}
+.journey-archive-marker:hover,.journey-archive-marker[aria-pressed=true]{background:linear-gradient(135deg,rgba(96,64,39,.88),rgba(29,51,51,.9));box-shadow:inset 0 1px rgba(255,255,255,.2),0 0 26px rgba(255,173,96,.22);transform:translateY(-2px)}
+.journey-archive-copy{padding:0 0 0 13px;border-left:1px solid rgba(181,138,87,.45);text-shadow:0 2px 12px rgba(0,0,0,.66)}
+.journey-archive-copy h3{margin:0 0 9px;color:#fff1dc;font:600 clamp(18px,1.55vw,23px)/1.16 var(--display);letter-spacing:-.025em}
+.journey-archive-copy p{margin:0;color:rgba(234,227,213,.86);font-size:clamp(13px,.95vw,15px);line-height:1.55}
+.journey-archive-link{display:inline-flex;align-items:center;gap:7px;margin-top:15px;color:#f2bd7e;font:600 12px/1.3 var(--sans);text-shadow:0 2px 8px #101d1d}
+.journey-archive-link:hover{color:#fff1dc}
+.journey-archive-link:focus-visible,.journey-archive-marker:focus-visible,.journey-tool-row button:focus-visible{outline:2px solid #ffcf8b;outline-offset:4px}
+.journey-archive-tools{position:absolute;right:2%;bottom:2%;width:min(410px,36vw);padding:13px 15px 14px;border:1px solid rgba(181,138,87,.46);border-radius:15px;background:linear-gradient(135deg,rgba(16,29,29,.84),rgba(21,31,30,.65));box-shadow:0 10px 32px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+.journey-archive-status{display:flex;align-items:center;gap:9px;min-height:20px;margin-bottom:10px;color:#e9ddc7;font:11px/1.4 var(--mono)}
+.journey-overview-control{margin-left:auto;padding:4px 8px;border:1px solid rgba(255,173,96,.45);border-radius:999px;background:rgba(255,173,96,.08);color:#f2bd7e;font:10px/1.2 var(--sans)}
+.journey-status-light{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:#f1ad65;box-shadow:0 0 12px #ffad60}
+.journey-tool-row{display:flex;flex-wrap:wrap;gap:6px}
+.journey-tool-row[hidden]{display:none}
+.journey-tool-row button{min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 9px;border:1px solid rgba(234,227,213,.22);border-radius:999px;background:rgba(234,227,213,.06);color:#eae3d5;font-size:11px;line-height:1.2;transition:background .22s,border-color .22s,transform .22s}
+.journey-tool-row button:hover,.journey-tool-row button[aria-pressed=true]{transform:translateY(-1px);border-color:rgba(255,173,96,.6);background:rgba(255,173,96,.12)}
+.journey-archive-note{margin:10px 0 0;color:rgba(234,227,213,.66);font:10px/1.45 var(--mono)}
+.journey-info-panel{position:relative;margin-top:10px;padding:12px 36px 12px 13px;border-left:2px solid #76d9e8;background:rgba(7,19,20,.84);color:#eae3d5;font-size:12px;line-height:1.5}
+.journey-info-panel>button{position:absolute;top:5px;right:8px;border:0;background:transparent;color:#eae3d5;font-size:19px}
+.journey-info-panel>p{margin:0 0 6px;color:#83dbe2;font:10px var(--mono);letter-spacing:.12em}
+.journey-info-panel>div{display:flex;flex-wrap:wrap;gap:6px}
+.journey-info-panel>div span{padding:3px 7px;border:1px solid rgba(118,217,232,.3);border-radius:999px}
+.journey-workflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 0;padding:0;list-style:none}
+.journey-workflow li{display:flex;align-items:center;gap:4px;color:#9db1ad;font-size:10px;line-height:1.35}
+.journey-workflow li.is-complete{color:#ffd199}
+@keyframes journey-line-in{from{transform:scaleX(0);opacity:.25}to{transform:scaleX(1);opacity:1}}
+@media(max-width:950px){.journey-chapters{padding-inline:28px}.journey-archive-stage{width:min(330px,38vw);grid-template-columns:54px minmax(0,1fr);gap:10px}.journey-archive-marker{width:50px;min-height:46px;font-size:22px}.journey-archive-stage--2{left:38%;top:30%}.journey-archive-stage--3{right:0}.journey-archive-tools{width:min(390px,43vw)}}
+@media(max-width:700px){.journey-chapters{min-height:0;padding:82px 20px 56px;background:linear-gradient(180deg,rgba(16,29,29,.72),rgba(16,29,29,.4) 60%,rgba(16,29,29,.68))}.journey-archive-heading h2{font-size:clamp(38px,10vw,55px)}.journey-archive-layout{min-height:0}.journey-archive-stages{position:relative;display:flex;flex-direction:column;gap:42px;margin-top:52px;padding:0 0 0 8px}.journey-archive-stage,.journey-archive-stage--1,.journey-archive-stage--2,.journey-archive-stage--3{position:relative;inset:auto;width:100%;min-height:145px;grid-template-columns:58px minmax(0,1fr);gap:10px;padding-left:14px}.journey-archive-stage.is-active{transform:translateX(3px)}.journey-archive-copy{max-width:430px}.journey-archive-copy h3{font-size:21px}.journey-archive-copy p{max-width:45ch;font-size:14px}.journey-archive-tools{position:relative;right:auto;bottom:auto;width:100%;margin-top:35px;padding:13px 13px 12px}.journey-tool-row{gap:7px}.journey-tool-row button{min-height:38px;padding-inline:10px;font-size:12px}.journey-workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-archive-note{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.journey-archive-heading .eyebrow span{animation:none;transform:none}.journey-archive-stage,.journey-archive-marker,.journey-tool-row button{transition:none}}
+
+/* The Blender composition is the no-WebGL artwork; the live Three.js scene stays interactive. */
+.journey-archive-render{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none}
+.journey-archive-render img{object-fit:cover;object-position:center 46%;opacity:.72;filter:saturate(.82) contrast(1.02)}
+.journey-chapters::after{z-index:1;background:linear-gradient(90deg,rgba(8,17,17,.42),rgba(8,17,17,.15) 48%,rgba(8,17,17,.35)),linear-gradient(180deg,rgba(8,15,15,.3),rgba(8,15,15,.05) 42%,rgba(8,15,15,.45))}
+.journey-archive-heading,.journey-archive-layout{z-index:2}
+.journey-archive-tools{width:auto;max-width:min(250px,30vw);padding:0;border:0;border-radius:999px;background:transparent;box-shadow:none;backdrop-filter:none}
+.journey-archive-tools-toggle{min-height:38px;display:flex;align-items:center;justify-content:center;gap:14px;padding:7px 15px;border:1px solid rgba(255,173,96,.55);border-radius:999px;background:rgba(16,29,29,.86);color:#f4e8d4;font:500 11px/1.2 var(--sans);cursor:pointer;list-style:none;box-shadow:0 7px 22px rgba(0,0,0,.28)}
+.journey-archive-tools-toggle::-webkit-details-marker{display:none}
+.journey-archive-tools-toggle span{color:#ffad60;font-size:16px;transition:transform .2s ease}
+.journey-archive-tools[open] .journey-archive-tools-toggle span{transform:rotate(180deg)}
+.journey-archive-tools-panel{position:absolute;right:0;bottom:calc(100% + 8px);width:min(410px,44vw);padding:13px 15px 14px;border:1px solid rgba(181,138,87,.55);border-radius:15px;background:rgba(12,25,25,.94);box-shadow:0 10px 32px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+.journey-archive-tools[open] .journey-archive-status{margin-bottom:10px}
+body.has-immersive-webgl .journey-archive-render{display:none}
+@media(max-width:700px){.journey-archive-render img{object-position:52% 45%;opacity:.48}.journey-chapters::after{background:linear-gradient(180deg,rgba(8,15,15,.2),rgba(8,15,15,.5) 58%,rgba(8,15,15,.88))}.journey-archive-tools{max-width:none;width:auto;margin:28px 0 0}.journey-archive-tools-panel{position:relative;right:auto;bottom:auto;width:100%;margin-top:8px}.journey-archive-tools-toggle{min-height:42px}.journey-archive-stage{background:linear-gradient(90deg,rgba(10,21,21,.62),rgba(10,21,21,.18));border-radius:0 12px 12px 0;padding-top:8px;padding-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.journey-archive-tools-toggle span{transition:none}}
 
 /* Scroll becomes a camera move through the portfolio's connected 3D world. */
 body.immersive-home-active .scene-shell{position:fixed!important;inset:0 auto auto 0!important;width:100%!important;height:var(--world-visible-height,100svh)!important;min-height:0!important;z-index:1!important;opacity:1!important;pointer-events:none!important;overflow:hidden;transition:height .12s linear}

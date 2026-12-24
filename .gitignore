@@ -11,6 +11,7 @@ out
 # Local attachments, worktrees and generated visual checks
 /.codex-attachments/
 /.worktrees/
+/.github-source-clean/
 /.next-*/
 /artifacts/
 /CHAT_CONTEXT_HANDOFF.md
