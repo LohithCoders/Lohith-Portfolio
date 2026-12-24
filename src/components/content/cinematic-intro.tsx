@@ -93,7 +93,7 @@ export function CinematicIntro() {
       window.setTimeout(() => {
         const content = document.getElementById('content');
         const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY;
-        window.scrollTo({top: target, behavior: 'instant'});
+        window.scrollTo({top: target + 2, behavior: 'instant'});
         activeRef.current = false;
         setIntroActive(false);
         soundRef.current = false;
@@ -216,7 +216,7 @@ export function CinematicIntro() {
       const introSpan = Math.max(1, span-transferSpan);
       const p = clamp(-rect.top/introSpan), point = p*5;
       const transit = clamp((-rect.top-introSpan)/transferSpan);
-      const isIntro = rect.bottom > 0;
+      const isIntro = rect.bottom > 1;
       const running = transit>.015;
       if (running !== transferRunning) {
         transferRunning=running; setTransferring(running);
