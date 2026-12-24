@@ -1,7 +1,8 @@
 'use client';
 
-import {useEffect, useRef, useState, type RefObject} from 'react';
+import {useCallback, useEffect, useRef, useState, type RefObject} from 'react';
 import {cinematicInk, cinematicScenes, cinematicSelection, cinematicTransfer} from '@/data/cinematic';
+import { temporalArrival } from '@/data/temporal-archive';
 import {boilPlugin} from 'tegaki/core';
 import {TegakiRenderer} from 'tegaki';
 import caveat from 'tegaki/fonts/caveat';
@@ -11,6 +12,7 @@ import './cinematic.css';
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const sceneDurations = [5.2, 6.2, 9.5, 6.2, 5];
+type ArrivalStage = 'welcome' | 'universe' | null;
 const inkMotion = [boilPlugin({drawings: 3, fps: 24, amount: .002, detail: .2, width: .02})];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
@@ -68,6 +70,7 @@ export function CinematicIntro() {
   const [transferring, setTransferring] = useState(false);
   const [departing, setDeparting] = useState(false);
   const [temporalWarning, setTemporalWarning] = useState(false);
+  const [arrivalStage, setArrivalStage] = useState<ArrivalStage>(null);
   const [activeScene, setActiveScene] = useState(0);
   const activeRef = useRef(true);
   const audio = useRef<Record<string, HTMLAudioElement>>({});
@@ -75,8 +78,10 @@ export function CinematicIntro() {
   const skipRef = useRef<() => void>(() => {});
   const cancelAutoMovementRef = useRef<() => void>(() => {});
   const departureTimers = useRef<number[]>([]);
+  const arrivalTimers = useRef<number[]>([]);
+  const arrivalStageRef = useRef<ArrivalStage>(null);
 
-  const continueToPortfolio = () => {
+  const continueToPortfolio = useCallback(() => {
     if (departureTimers.current.length) return;
     cancelAutoMovementRef.current();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -98,9 +103,36 @@ export function CinematicIntro() {
       }, 760),
       window.setTimeout(() => {setDeparting(false); departureTimers.current = [];}, 1480),
     ];
-  };
+  }, []);
 
-  useEffect(() => () => departureTimers.current.forEach(timer => window.clearTimeout(timer)), []);
+  const clearArrivalTimers = useCallback(() => {
+    arrivalTimers.current.forEach(timer => window.clearTimeout(timer));
+    arrivalTimers.current = [];
+  }, []);
+
+  const beginArrival = useCallback(() => {
+    if (arrivalStageRef.current) return;
+    clearArrivalTimers();
+    arrivalStageRef.current = 'welcome';
+    setArrivalStage('welcome');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const welcomeDuration = reduced ? 1500 : 2050;
+    const universeDuration = reduced ? 1500 : 2150;
+    arrivalTimers.current.push(window.setTimeout(() => {
+      arrivalStageRef.current = 'universe';
+      setArrivalStage('universe');
+      arrivalTimers.current.push(window.setTimeout(() => {
+        arrivalStageRef.current = null;
+        setArrivalStage(null);
+        continueToPortfolio();
+      }, universeDuration));
+    }, welcomeDuration));
+  }, [clearArrivalTimers, continueToPortfolio]);
+
+  useEffect(() => () => {
+    departureTimers.current.forEach(timer => window.clearTimeout(timer));
+    arrivalTimers.current.forEach(timer => window.clearTimeout(timer));
+  }, []);
 
   useEffect(() => {
     const files = {clock: 'original-clock-loop.wav', rise: 'pixabay-riser.mp3', whoosh: 'pixabay-whoosh.mp3', reveal: 'extraordinary-reveal.wav'};
@@ -283,7 +315,7 @@ export function CinematicIntro() {
             if (manualScene === 4) return;
             autoTimer = window.setTimeout(() => {
               autoTimer = undefined;
-              continueToPortfolio();
+              beginArrival();
             }, 2800);
           });
         }, 1650);
@@ -292,13 +324,21 @@ export function CinematicIntro() {
     };
     const request = () => {if (!raf) raf = window.requestAnimationFrame(sync);};
     skipRef.current = () => {
+      clearArrivalTimers();
+      arrivalStageRef.current = null;
+      setArrivalStage(null);
       cancelAutoMovement();
       const content = document.getElementById('content');
       const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY + root.getBoundingClientRect().bottom;
       window.scrollTo({top:target, behavior:'instant'});
       window.requestAnimationFrame(() => document.getElementById('content')?.focus({preventScroll:true}));
     };
-    const replay = () => {window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});};
+    const replay = () => {
+      clearArrivalTimers();
+      arrivalStageRef.current = null;
+      setArrivalStage(null);
+      window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) interruptAuto();
     };
@@ -306,9 +346,16 @@ export function CinematicIntro() {
     window.addEventListener('touchstart',interruptAuto,{passive:true});
     window.addEventListener('keydown',onKeyDown);
     window.addEventListener('scroll',request,{passive:true}); window.addEventListener('resize',request); window.addEventListener('cinematic-replay',replay);
-    sync();
-    return () => {cancelAutoMovement(); observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('wheel',interruptAuto);window.removeEventListener('touchstart',interruptAuto);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
-  }, []);
+    let reducedMotionTimer: number | undefined;
+    if (motion.matches) {
+      activeRef.current = false;
+      reducedMotionTimer = window.setTimeout(() => {
+        setIntroActive(false);
+        beginArrival();
+      }, 0);
+    } else sync();
+    return () => {if (reducedMotionTimer !== undefined) window.clearTimeout(reducedMotionTimer);cancelAutoMovement(); observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('wheel',interruptAuto);window.removeEventListener('touchstart',interruptAuto);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
+  }, [beginArrival, clearArrivalTimers]);
 
   const skip = () => skipRef.current();
   const toggleSound = () => {
@@ -349,6 +396,16 @@ export function CinematicIntro() {
     </div>
     <div className={`temporal-warning${temporalWarning?' is-active':''}`} aria-hidden={!temporalWarning}><span>TEMPORAL WARNING / VARIANT TRANSFER</span></div>
     <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER / TIMELINE LOCKED</span><i/></div>
+    {arrivalStage && <div className={`temporal-arrival temporal-arrival--${arrivalStage}`} aria-live="polite" aria-atomic="true">
+      <div className="temporal-arrival__gate" aria-hidden="true"><i/><i/><i/></div>
+      <p className="temporal-arrival__kicker">{temporalArrival.kicker}</p>
+      <h1>
+        <span className="temporal-arrival__word--welcome" aria-hidden="true">{temporalArrival.welcome}</span>
+        <span className="temporal-arrival__word--universe" aria-hidden="true">{temporalArrival.universe}</span>
+        <span className="visually-hidden">{arrivalStage === 'welcome' ? temporalArrival.welcome : temporalArrival.universe}</span>
+      </h1>
+      <span className="temporal-arrival__signal" aria-hidden="true">{temporalArrival.signal}</span>
+    </div>}
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}
