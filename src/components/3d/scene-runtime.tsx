@@ -441,6 +441,11 @@ export function SceneRuntime({reducedMotion}:SceneRuntimeProps){
   },[]);
 
   useEffect(()=>{
+    document.body.classList.toggle('journey-scene-active',journeyVisible);
+    return()=>document.body.classList.remove('journey-scene-active');
+  },[journeyVisible]);
+
+  useEffect(()=>{
     if(pathname!=='/')return;
     const section=document.getElementById('journey');
     if(!section)return;

@@ -1028,6 +1028,12 @@ body.immersive-home-active #content>.content-section,body.immersive-home-active 
 html[data-theme="dark"] body.immersive-home-active #content>.content-section,html[data-theme="dark"] body.immersive-home-active #content>.home-about,html[data-theme="dark"] body.immersive-home-active #content>.resume-launchpad{background-color:rgba(14,27,30,.9);backdrop-filter:blur(16px) saturate(108%)}
 @media(max-width:600px){body.immersive-home-active .scene-canvas{opacity:.1!important;filter:blur(6px) saturate(.68)}body.immersive-home-active #content>.content-section,body.immersive-home-active #content>.home-about,body.immersive-home-active #content>.resume-launchpad{background-color:rgba(226,233,227,.9)!important;backdrop-filter:blur(16px) saturate(108%)!important}html[data-theme="dark"] body.immersive-home-active #content>.content-section,html[data-theme="dark"] body.immersive-home-active #content>.home-about,html[data-theme="dark"] body.immersive-home-active #content>.resume-launchpad{background-color:rgba(14,27,30,.94)!important;backdrop-filter:blur(18px) saturate(108%)!important}}
 
+/* Keep the Journey world crisp above the site-wide atmospheric canvas treatment. */
+body.immersive-home-active.journey-scene-active .scene-canvas{opacity:1!important;filter:none!important}
+body.immersive-home-active.journey-scene-active #content>.journey-chapters{background:linear-gradient(90deg,rgba(8,17,17,.32),rgba(8,17,17,.12) 52%,rgba(8,17,17,.3))!important;backdrop-filter:none!important}
+body.immersive-home-active.journey-scene-active .journey-chapters::after{background:linear-gradient(90deg,rgba(8,17,17,.2),rgba(8,17,17,.04) 50%,rgba(8,17,17,.2)),linear-gradient(180deg,rgba(8,15,15,.16),transparent 42%,rgba(8,15,15,.22))}
+@media(max-width:600px){body.immersive-home-active.journey-scene-active #content>.journey-chapters{background:linear-gradient(180deg,rgba(8,17,17,.5),rgba(8,17,17,.26) 52%,rgba(8,17,17,.56))!important}}
+
 /* The homepage section links follow a compact coastal route instead of a dashboard grid. */
 .universe-links{position:relative;isolation:isolate;display:grid;max-width:1040px;margin:40px auto 0;padding:0 2%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(8,minmax(78px,auto));gap:10px 0}
 .universe-links::before{display:none}
