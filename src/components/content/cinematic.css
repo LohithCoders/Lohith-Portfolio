@@ -371,12 +371,15 @@
 .cinematic-host .title-scene.on::after{animation:poster-dust 1.8s cubic-bezier(.2,.7,.25,1) both}
 @keyframes poster-dust{0%{opacity:0;transform:scale(.78) translateY(18px)}22%{opacity:.9}72%{opacity:.65}100%{opacity:0;transform:scale(1.08) translateY(-22px)}}
 .cinematic-host .walk-title{transition:opacity .8s .25s}
-.cinematic-host .hire-notice{opacity:clamp(0,calc((1 - var(--local,0))*4),1);transform:translate(-50%,-50%) scale(calc(.78 + min(var(--local,0),.4)*.62 - max(0,var(--local,0) - .82)*.5));transition:filter .3s ease;filter:drop-shadow(0 0 0 #ffc36c00)}
+.cinematic-host .hire-notice{opacity:clamp(0,calc(var(--local,0)*4),1);transform:translate3d(-50%,-50%,calc((var(--travel,0) - 1)*1000px)) scale(calc(.08 + var(--travel,0)*1.08)) rotateX(calc((1 - var(--travel,0))*16deg));transform-origin:center;filter:blur(calc((1 - var(--travel,0))*6px)) drop-shadow(0 0 12px #ffc36c55);backface-visibility:hidden}
 .cinematic-host .corridor-scene .hire-notice strong{animation:notice-pulse 1.1s .3s cubic-bezier(.2,.7,.25,1) both}
 @keyframes notice-pulse{0%{transform:scale(.86);opacity:.55}68%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.cinematic-host .corridor-scene::after{content:"";position:absolute;z-index:4;inset:0;opacity:0;pointer-events:none;background:linear-gradient(0deg,transparent 0 46%,#dffaff55 47% 49%,transparent 50% 100%),linear-gradient(90deg,transparent 0 48%,#ff754d55 49% 51%,transparent 52% 100%),repeating-linear-gradient(0deg,transparent 0 7px,#e6faff20 8px 9px);mix-blend-mode:screen}
+.cinematic-host .corridor-scene.on::after{animation:timeline-glitch 2.8s steps(1,end) both}
+@keyframes timeline-glitch{0%,62%{opacity:0;transform:translateX(0)}66%{opacity:.9;transform:translateX(-12px);clip-path:inset(42% 0 45%)}68%{opacity:.15;transform:translateX(8px);clip-path:inset(18% 0 68%)}72%{opacity:.85;transform:translateX(5px);clip-path:inset(69% 0 18%)}74%{opacity:.22;transform:translateX(-7px);clip-path:inset(31% 0 53%)}81%{opacity:.75;transform:translateX(9px);clip-path:inset(54% 0 32%)}84%{opacity:.2;transform:translateX(-4px);clip-path:inset(12% 0 74%)}91%{opacity:.7;transform:translateX(12px);clip-path:inset(38% 0 39%)}96%,100%{opacity:.38;transform:translateX(0);clip-path:inset(0)}}
 .cinematic-host #cinema .scene{transition:opacity .55s cubic-bezier(.22,.7,.2,1)}
 .transfer-sequence{transition:opacity .24s ease}
-@media(prefers-reduced-motion:reduce){.cinematic-host .title-scene.on::after,.cinematic-host .corridor-scene .hire-notice strong{animation:none}.cinematic-host .hire-notice{filter:none}.cinematic-host #cinema .scene,.transfer-sequence{transition:none}}
+@media(prefers-reduced-motion:reduce){.cinematic-host .title-scene.on::after,.cinematic-host .corridor-scene::after,.cinematic-host .corridor-scene .hire-notice strong{animation:none}.cinematic-host .hire-notice{filter:none}.cinematic-host #cinema .scene,.transfer-sequence{transition:none}}
 /* Expand each transit frame from the notice bounds toward the viewport edges. */
 .cinematic-host .scene-art{display:contents}
 .cinematic-host .corridor-scene .tunnel,.cinematic-host .corridor-scene.on .tunnel{transform:none!important;transform-style:flat;perspective:none}

@@ -104,10 +104,50 @@ export function CinematicIntro() {
     const smooth = (x: number, y: number) => {const a = Math.floor(x), b = Math.floor(y), u = x-a, v = y-b, s = u*u*(3-2*u), t = v*v*(3-2*v); return (hash(a,b)*(1-s)+hash(a+1,b)*s)*(1-t)+(hash(a,b+1)*(1-s)+hash(a+1,b+1)*s)*t;};
     for (let y=0; y<mask.height; y++) for (let x=0; x<mask.width; x++) noise[y*mask.width+x] = .66*smooth(x/12,y/12)+.25*smooth(x/4,y/4)+.09*hash(x,y);
     const maskCache = new Map<number, string>();
-    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false;
+    let lastMask = -1, lastScene = -1, lastOpening = -1, lastOrigin = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, initialAutoStarted = false, manualScene = -1, scheduledScene = -1;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const align = () => {corridor.style.setProperty('--notice-width', `${notice.offsetWidth}px`); corridor.style.setProperty('--notice-height', `${notice.offsetHeight}px`);};
     const observer = new ResizeObserver(align); observer.observe(notice); align();
+    const setCue = (message: string) => {
+      const cue = frame.querySelector<HTMLElement>('.scroll-cue span:last-child');
+      if (cue) cue.textContent = message;
+    };
+    const cancelAutoMovement = () => {
+      if (autoScrollRaf) window.cancelAnimationFrame(autoScrollRaf);
+      if (autoTimer !== undefined) window.clearTimeout(autoTimer);
+      autoScrollRaf = 0;
+      autoTimer = undefined;
+    };
+    const scrollTo = (target: number, duration: number, onComplete?: () => void) => {
+      cancelAutoMovement();
+      const start = window.scrollY;
+      const beganAt = performance.now();
+      const move = (now: number) => {
+        const progress = clamp((now - beganAt) / (duration * 1000));
+        const eased = progress < .5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        window.scrollTo({top: start + (target - start) * eased, behavior: 'instant'});
+        request();
+        if (progress < 1) autoScrollRaf = window.requestAnimationFrame(move);
+        else {autoScrollRaf = 0; onComplete?.();}
+      };
+      autoScrollRaf = window.requestAnimationFrame(move);
+    };
+    const geometry = () => {
+      const rect = root.getBoundingClientRect();
+      const span = Math.max(1, root.offsetHeight - window.innerHeight);
+      const transferSpan = Math.min(window.innerHeight * .95, span * .25);
+      const introSpan = Math.max(1, span - transferSpan);
+      return {documentTop: rect.top + window.scrollY, introSpan, transferSpan};
+    };
+    const scrollToPoint = (point: number, duration: number) => {
+      const {documentTop, introSpan} = geometry();
+      scrollTo(documentTop + introSpan * point / 5, duration);
+    };
+    const interruptAuto = () => {
+      manualScene = lastScene;
+      cancelAutoMovement();
+      setCue('SCROLL TO EXPLORE ↓');
+    };
     const sync = () => {
       raf = 0;
       if (motion.matches) return;
@@ -145,7 +185,9 @@ export function CinematicIntro() {
       let current = 4;
       for (let i=0; i<5; i++) if (point < boundaries[i+1]) {current=i; break;}
       if (current !== lastScene) {
+        if (manualScene === lastScene) manualScene = -1;
         lastScene = current;
+        scheduledScene = -1;
         sceneStartedAt = performance.now();
         sceneElapsed = 0;
         if (soundRef.current && current > 0) {
@@ -176,7 +218,8 @@ export function CinematicIntro() {
       const local = posterLocal, scan = clamp((local-.24)/.38);
       poster.style.setProperty('--scan-progress', String(scan));
       poster.style.setProperty('--scan-visible', String(scan>0 && scan<1 ? Math.min(1,scan*12,(1-scan)*12) : 0));
-      const amount = Math.round(clamp((local-.66)/.28)*24);
+      const dissolveLocal = clamp(scaled - 2);
+      const amount = local >= .62 && dissolveLocal >= .66 ? Math.round(clamp((dissolveLocal-.66)/.28)*24) : 0;
       if (amount !== lastMask && ctx && pixels) {
         lastMask = amount;
         if (!amount) poster.style.maskImage = 'none';
@@ -195,6 +238,28 @@ export function CinematicIntro() {
       root.style.setProperty('--intro-progress', `${clamp(-rect.top/span)*100}%`);
       const count = frame.querySelector('#scene-count'); if (count) count.textContent = `0${current+1} / 05`;
       const replay = frame.querySelector<HTMLElement>('#intro-replay'); if (replay) replay.hidden = p<.98;
+      if (current === 3 && sceneElapsed >= 1 && scheduledScene !== 3 && manualScene !== 3) {
+        scheduledScene = 3;
+        setCue('SCROLL TO TAKE CONTROL ↓');
+        scrollToPoint(4.03, 1.15);
+      }
+      if (current === 4 && sceneElapsed >= 1 && scheduledScene !== 4 && manualScene !== 4) {
+        scheduledScene = 4;
+        setCue('SCROLL TO SKIP TRANSFER ↓');
+        autoTimer = window.setTimeout(() => {
+          autoTimer = undefined;
+          if (lastScene !== 4 || manualScene === 4) return;
+          const {documentTop, introSpan, transferSpan} = geometry();
+          scrollTo(documentTop + introSpan + transferSpan * .12, .8, () => {
+            if (manualScene === 4) return;
+            autoTimer = window.setTimeout(() => {
+              autoTimer = undefined;
+              const latest = geometry();
+              scrollTo(latest.documentTop + root.offsetHeight - window.innerHeight, .85);
+            }, 2600);
+          });
+        }, 2000);
+      }
       if (sceneElapsed < 1) request();
     };
     const request = () => {if (!raf) raf = window.requestAnimationFrame(sync);};
@@ -203,9 +268,26 @@ export function CinematicIntro() {
       window.requestAnimationFrame(() => document.getElementById('content')?.focus({preventScroll:true}));
     };
     const replay = () => {window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top, behavior:motion.matches?'instant':'smooth'});};
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(event.key)) interruptAuto();
+    };
+    window.addEventListener('wheel',interruptAuto,{passive:true});
+    window.addEventListener('touchstart',interruptAuto,{passive:true});
+    window.addEventListener('keydown',onKeyDown);
     window.addEventListener('scroll',request,{passive:true}); window.addEventListener('resize',request); window.addEventListener('cinematic-replay',replay);
     sync();
-    return () => {observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
+    if (!motion.matches) {
+      autoTimer = window.setTimeout(() => {
+        autoTimer = undefined;
+        const {documentTop, introSpan} = geometry();
+        if (!initialAutoStarted && manualScene < 0 && window.scrollY <= documentTop + 12) {
+          initialAutoStarted = true;
+          setCue('SCROLL TO TAKE CONTROL ↓');
+          scrollTo(documentTop + introSpan * 2.03 / 5, 4.6, () => setCue('SCROLL TO EXPLORE ↓'));
+        }
+      }, 550);
+    }
+    return () => {cancelAutoMovement(); observer.disconnect(); window.cancelAnimationFrame(raf);window.removeEventListener('wheel',interruptAuto);window.removeEventListener('touchstart',interruptAuto);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('scroll',request);window.removeEventListener('resize',request);window.removeEventListener('cinematic-replay',replay);};
   }, []);
 
   const skip = () => skipRef.current();
