@@ -6,7 +6,6 @@ import {boilPlugin} from 'tegaki/core';
 import {TegakiRenderer} from 'tegaki';
 import caveat from 'tegaki/fonts/caveat';
 import {assetPath} from '@/lib/asset-path';
-import {ClockCompanion} from '@/components/content/clock-companion';
 import './cinematic.css';
 
 const boundaries = [0, 1, 2, 3, 4, 5];
@@ -65,7 +64,6 @@ export function CinematicIntro() {
   const stage = useRef<HTMLDivElement>(null);
   const transfer = useRef<HTMLDivElement>(null);
   const [sound, setSound] = useState(false);
-  const [hint, setHint] = useState(false);
   const [introActive, setIntroActive] = useState(true);
   const [transferring, setTransferring] = useState(false);
   const [departing, setDeparting] = useState(false);
@@ -95,7 +93,6 @@ export function CinematicIntro() {
         setIntroActive(false);
         soundRef.current = false;
         setSound(false);
-        setHint(false);
         Object.values(audio.current).forEach(player => {player.pause(); player.currentTime = 0;});
         window.dispatchEvent(new CustomEvent('cinematic-state', {detail: {active: false, sound: false}}));
       }, 760),
@@ -209,7 +206,7 @@ export function CinematicIntro() {
         activeRef.current = isIntro; setIntroActive(isIntro);
         window.dispatchEvent(new CustomEvent('cinematic-state', {detail:{active:isIntro, sound:soundRef.current}}));
         if (!isIntro) {
-          soundRef.current = false; setSound(false); setHint(false);
+          soundRef.current = false; setSound(false);
           Object.values(audio.current).forEach(player => {player.pause(); player.currentTime=0;});
         }
       }
@@ -315,18 +312,10 @@ export function CinematicIntro() {
 
   const skip = () => skipRef.current();
   const toggleSound = () => {
-    const enabled = !soundRef.current; soundRef.current=enabled; setSound(enabled); setHint(false);
+    const enabled = !soundRef.current; soundRef.current=enabled; setSound(enabled);
     if (enabled) {void audio.current.clock?.play().catch(() => {});}
     else Object.values(audio.current).forEach(player => {player.pause(); player.currentTime=0;});
   };
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    let shown=false;
-    const suggest = () => {if (!shown && !soundRef.current && window.scrollY>24) {shown=true;setHint(true);timer=setTimeout(()=>setHint(false),6000);}};
-    window.addEventListener('scroll',suggest,{passive:true});
-    return () => {clearTimeout(timer);window.removeEventListener('scroll',suggest);};
-  }, []);
 
   return <div className={`cinematic-host${introActive?' is-intro-active':''}`} ref={host}>
     <div className="cinematic-stage" ref={stage}>
@@ -363,6 +352,5 @@ export function CinematicIntro() {
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}
-    {introActive && !transferring && <ClockCompanion scene={activeScene} hint={hint} onEnable={toggleSound} onDismiss={()=>setHint(false)}/>}
   </div>;
 }
