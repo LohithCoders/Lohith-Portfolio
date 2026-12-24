@@ -138,7 +138,9 @@
 .cinematic-host .title-scene.on .scan-line{animation:none;top:calc(var(--local, 0)*100%);opacity:.65}
 .cinematic-host .walk-scene.on .figure{animation:none;transform:translateX(calc((1 - var(--local, 0))*60vw))}
 @media(max-width:600px){.cinematic-host .scroll-cue{bottom:85px;font-size:10px}}
-.cinematic-host .clock-companion{position:fixed;left:0;top:0;right:auto;bottom:auto;width:clamp(105px,15vw,185px);z-index:110;touch-action:none;cursor:grab;user-select:none;filter:drop-shadow(0 8px 12px #110b06a0);outline:none;transform-style:preserve-3d;will-change:transform,opacity}
+.cinematic-host .clock-companion{position:fixed;left:0;top:0;right:auto;bottom:auto;width:clamp(105px,15vw,185px);z-index:110;touch-action:none;cursor:grab;user-select:none;filter:drop-shadow(0 8px 12px #110b06a0);outline:none;transform-style:preserve-3d;will-change:transform,opacity;isolation:isolate}
+.cinematic-host .clock-companion::before{content:"";position:absolute;z-index:0;left:20%;top:6%;width:60%;aspect-ratio:1;border:3px dashed #ffe3a4;border-radius:50%;box-shadow:0 0 16px #f8b65b99,inset 0 0 10px #f8b65b88;opacity:0;transform:scale(.72);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+.cinematic-host .clock-companion.rolling::before{opacity:.88;transform:scale(1)}
 .cinematic-host .clock-companion[hidden]{display:none}.cinematic-host .clock-companion:active{cursor:grabbing}.cinematic-host .clock-companion:focus-visible{outline:2px solid #e9b46b;outline-offset:3px;border-radius:12px}
 .cinematic-host .clock-companion svg{display:block;width:100%;height:auto;overflow:visible}
 .cinematic-host .companion-label{display:block;text-align:center;font:8px monospace;letter-spacing:.12em;color:#ffe0a0;background:#352419aa;border:1px solid #d4995155;border-radius:10px;padding:4px;backdrop-filter:blur(8px)}
@@ -172,12 +174,9 @@
 @keyframes waitingTap{0%,18%,42%,66%,90%,100%{transform:translateY(0) rotate(0)}30%,54%,78%{transform:translateY(-3px) rotate(-7deg)}}
 @keyframes waitingLook{0%,100%{transform:rotate(0)}20%,75%{transform:rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.cinematic-host .clock-companion.tapping *{animation:none!important}}
-.cinematic-host .clock-companion .travel-leg,.cinematic-host .clock-companion .travel-arm,.cinematic-host .clock-companion .tap-leg,.cinematic-host .clock-companion .watch-arm{transform-box:fill-box;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
-.cinematic-host .clock-companion.rolling .travel-leg,.cinematic-host .clock-companion.rolling .travel-leg+path,.cinematic-host .clock-companion.rolling .travel-leg+path+path{transform:translate(12px,5px) scale(.64,.58);transform-origin:center center}
-.cinematic-host .clock-companion.rolling .travel-arm,.cinematic-host .clock-companion.rolling .travel-arm+path,.cinematic-host .clock-companion.rolling .travel-arm+path+path{transform:translate(20px,1px) scale(.48,.62);transform-origin:right center}
-.cinematic-host .clock-companion.rolling .tap-leg{transform:translate(-10px,4px) scale(.64,.58);transform-origin:center center}
-.cinematic-host .clock-companion.rolling .watch-arm{transform:translate(-20px,1px) scale(.48,.62);transform-origin:left center}
-@media(prefers-reduced-motion:reduce){.cinematic-host .clock-companion.rolling .travel-leg,.cinematic-host .clock-companion.rolling .travel-leg+path,.cinematic-host .clock-companion.rolling .travel-leg+path+path,.cinematic-host .clock-companion.rolling .travel-arm,.cinematic-host .clock-companion.rolling .travel-arm+path,.cinematic-host .clock-companion.rolling .travel-arm+path+path,.cinematic-host .clock-companion.rolling .tap-leg,.cinematic-host .clock-companion.rolling .watch-arm{transition:none}}
+.cinematic-host .clock-companion .travel-leg,.cinematic-host .clock-companion .travel-arm,.cinematic-host .clock-companion .tap-leg,.cinematic-host .clock-companion .watch-arm,.cinematic-host .clock-companion .travel-leg+path,.cinematic-host .clock-companion .travel-leg+path+path,.cinematic-host .clock-companion .travel-arm+path,.cinematic-host .clock-companion .travel-arm+path+path{transform-box:view-box;transform-origin:100px 77px;transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+.cinematic-host .clock-companion.rolling .travel-leg,.cinematic-host .clock-companion.rolling .travel-arm,.cinematic-host .clock-companion.rolling .tap-leg,.cinematic-host .clock-companion.rolling .watch-arm,.cinematic-host .clock-companion.rolling .travel-leg+path,.cinematic-host .clock-companion.rolling .travel-leg+path+path,.cinematic-host .clock-companion.rolling .travel-arm+path,.cinematic-host .clock-companion.rolling .travel-arm+path+path{transform:scale(.12)}
+@media(prefers-reduced-motion:reduce){.cinematic-host .clock-companion::before,.cinematic-host .clock-companion.rolling .travel-leg,.cinematic-host .clock-companion.rolling .travel-arm,.cinematic-host .clock-companion.rolling .tap-leg,.cinematic-host .clock-companion.rolling .watch-arm,.cinematic-host .clock-companion.rolling .travel-leg+path,.cinematic-host .clock-companion.rolling .travel-leg+path+path,.cinematic-host .clock-companion.rolling .travel-arm+path,.cinematic-host .clock-companion.rolling .travel-arm+path+path{transition:none}}
 .cinematic-host #cinema .scene{transition:none}
 .cinematic-host .corridor-scene .tunnel,.cinematic-host .corridor-scene.on .tunnel{transition:none;transform:translateZ(calc(var(--travel, 0)*1100px))}
 .cinematic-host .title-scene .case-file,.cinematic-host .title-scene.on .case-file{animation:none;transform:translateY(calc((1 - var(--local, 0))*-8vh)) rotate(calc((1 - var(--local, 0))*-3deg)) scale(calc(.94 + var(--local, 0)*.06));mask-size:100% 100%;-webkit-mask-size:100% 100%}
@@ -441,7 +440,7 @@
 body:has(.cinematic-host.is-intro-active) .mobile-journey-links,
 body:has(.cinematic-host.is-intro-active) .scene-accessible-nav,
 body:has(.cinematic-host.is-intro-active) .scene-guide-reopen{display:none!important}
-.cinematic-host .clock-companion-trigger{display:block;width:100%;padding:0;border:0;background:transparent;cursor:grab;touch-action:none}
+.cinematic-host .clock-companion-trigger{position:relative;z-index:1;display:block;width:100%;padding:0;border:0;background:transparent;cursor:grab;touch-action:none}
 .cinematic-host .clock-companion-trigger:active{cursor:grabbing}
 .cinematic-host .clock-companion .cinematic-sound-hint{position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:85vw;z-index:1;cursor:auto;touch-action:manipulation}
 .cinematic-host .clock-companion button.clock-companion-trigger{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
