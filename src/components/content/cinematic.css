@@ -1,3 +1,4 @@
+.cinematic-host{position:relative;height:600vh;height:600svh}
 .cinematic-host.intro-active{overflow:hidden}
 .cinematic-host #cinema{position:fixed;inset:0;z-index:100;background:#09090d;color:#f5e8cf;overflow:hidden;font-family:Arial,sans-serif;perspective:900px}
 .cinematic-host #cinema[hidden]{display:none}
