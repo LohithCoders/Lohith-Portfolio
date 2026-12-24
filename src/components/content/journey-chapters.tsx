@@ -29,8 +29,19 @@ export function JourneyChapters(){
   const chapters=chapterCopy.map((chapter,index)=>({...chapter,description:index===0?`${profile.education[1]?.qualification} · ${profile.education[1]?.institution}`:index===1?`${profile.education[0]?.qualification} · ${profile.education[0]?.institution}`:projects.find(project=>project.id==='testpilot-ai')?.description??chapter.detail}));
   useEffect(()=>{
     dispatchJourney(0,'overview');
+    const onControl=(event:Event)=>{
+      const detail=(event as CustomEvent<{stage:number;action:string}>).detail;
+      if(!detail)return;
+      if(detail.stage>=0&&detail.stage<chapterCopy.length)setActive(detail.stage);
+      setAction(detail.action as JourneyAction);
+      if(detail.action==='terminal')setTerminalOpen(true);
+      if(detail.action==='overview'){setTerminalOpen(false);setInfo(false);}
+      if(detail.action==='blueprint')setInfo(true);
+      if(detail.action.startsWith('workflow-'))setWorkflowStep(Number(detail.action.slice('workflow-'.length)));
+    };
+    window.addEventListener('portfolio:journey-control',onControl);
     const section=document.getElementById('journey');
-    if(!section)return;
+    if(!section){window.removeEventListener('portfolio:journey-control',onControl);return;}
     const entries=Array.from(section.querySelectorAll<HTMLElement>('.journey-archive-stage'));
     const observer=new IntersectionObserver(changes=>{
       const top=changes.filter(change=>change.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
@@ -38,7 +49,7 @@ export function JourneyChapters(){
       if(index>=0){setActive(index);dispatchJourney(index,'overview');}
     },{rootMargin:'-36% 0px -42% 0px',threshold:[.05,.3,.55]});
     entries.forEach(entry=>observer.observe(entry));
-    return()=>observer.disconnect();
+    return()=>{observer.disconnect();window.removeEventListener('portfolio:journey-control',onControl);};
   },[]);
   useEffect(()=>()=>{if(workflowTimer.current!==undefined)window.clearInterval(workflowTimer.current);},[]);
   const choose=(index:number,nextAction:JourneyAction='overview')=>{setActive(index);setAction(nextAction);dispatchJourney(index,nextAction);};
