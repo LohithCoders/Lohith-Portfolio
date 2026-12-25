@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useRef, useState, type RefObject} from 'react';
 import {cinematicInk, cinematicScenes, cinematicSelection, cinematicTransfer} from '@/data/cinematic';
-import { temporalArrival } from '@/data/temporal-archive';
+import {TemporalArrival, type TemporalArrivalStage} from '@/components/content/temporal-arrival';
 import {boilPlugin} from 'tegaki/core';
 import {TegakiRenderer} from 'tegaki';
 import caveat from 'tegaki/fonts/caveat';
@@ -11,8 +11,7 @@ import './cinematic.css';
 
 const boundaries = [0, 1, 2, 3, 4, 5];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const sceneDurations = [5.2, 6.2, 9.5, 6.2, 5];
-type ArrivalStage = 'welcome' | 'universe' | null;
+const sceneDurations = [5.2, 4.8, 9.5, 5.4, 5];
 const inkMotion = [boilPlugin({drawings: 3, fps: 24, amount: .002, detail: .2, width: .02})];
 const sceneMarkup = cinematicScenes.map(([name, html]) => ({
   name,
@@ -70,7 +69,7 @@ export function CinematicIntro() {
   const [transferring, setTransferring] = useState(false);
   const [departing, setDeparting] = useState(false);
   const [temporalWarning, setTemporalWarning] = useState(false);
-  const [arrivalStage, setArrivalStage] = useState<ArrivalStage>(null);
+  const [arrivalStage, setArrivalStage] = useState<TemporalArrivalStage | null>(null);
   const [activeScene, setActiveScene] = useState(0);
   const activeRef = useRef(true);
   const audio = useRef<Record<string, HTMLAudioElement>>({});
@@ -79,30 +78,19 @@ export function CinematicIntro() {
   const cancelAutoMovementRef = useRef<() => void>(() => {});
   const departureTimers = useRef<number[]>([]);
   const arrivalTimers = useRef<number[]>([]);
-  const arrivalStageRef = useRef<ArrivalStage>(null);
+  const arrivalStageRef = useRef<TemporalArrivalStage | null>(null);
 
   const continueToPortfolio = useCallback(() => {
-    if (departureTimers.current.length) return;
     cancelAutoMovementRef.current();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      skipRef.current();
-      return;
-    }
-    setDeparting(true);
-    departureTimers.current = [
-      window.setTimeout(() => {
-        const content = document.getElementById('content');
-        const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY;
-        window.scrollTo({top: target + 2, behavior: 'instant'});
-        activeRef.current = false;
-        setIntroActive(false);
-        soundRef.current = false;
-        setSound(false);
-        Object.values(audio.current).forEach(player => {player.pause(); player.currentTime = 0;});
-        window.dispatchEvent(new CustomEvent('cinematic-state', {detail: {active: false, sound: false}}));
-      }, 760),
-      window.setTimeout(() => {setDeparting(false); departureTimers.current = [];}, 1480),
-    ];
+    const content = document.getElementById('content');
+    const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY;
+    window.scrollTo({top:target + 2, behavior:'instant'});
+    activeRef.current = false;
+    setIntroActive(false);
+    soundRef.current = false;
+    setSound(false);
+    Object.values(audio.current).forEach(player => {player.pause(); player.currentTime = 0;});
+    window.dispatchEvent(new CustomEvent('cinematic-state', {detail:{active:false,sound:false}}));
   }, []);
 
   const clearArrivalTimers = useCallback(() => {
@@ -116,14 +104,14 @@ export function CinematicIntro() {
     arrivalStageRef.current = 'welcome';
     setArrivalStage('welcome');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const welcomeDuration = reduced ? 1500 : 2050;
-    const universeDuration = reduced ? 1500 : 2150;
+    const welcomeDuration = reduced ? 1500 : 1650;
+    const universeDuration = reduced ? 1500 : 1900;
     arrivalTimers.current.push(window.setTimeout(() => {
       arrivalStageRef.current = 'universe';
       setArrivalStage('universe');
       arrivalTimers.current.push(window.setTimeout(() => {
-        arrivalStageRef.current = null;
-        setArrivalStage(null);
+        arrivalStageRef.current = 'portfolio';
+        setArrivalStage('portfolio');
         continueToPortfolio();
       }, universeDuration));
     }, welcomeDuration));
@@ -267,6 +255,7 @@ export function CinematicIntro() {
         scene.style.setProperty('--scene-reveal', String(i === current ? sceneElapsed : 0));
         scene.style.opacity = String(i===current ? 1-blend : i===current+1 ? blend : 0);
         scene.classList.toggle('on', i===current); scene.setAttribute('aria-hidden', String(i!==current));
+        scene.classList.toggle('final-glitch', i===3 && sceneElapsed >= .78 && sceneElapsed < .98);
       });
       const posterLocal = Math.max(clamp(scaled-2), current === 2 ? sceneElapsed : 0);
       const local = posterLocal, scan = clamp((local-.24)/.38);
@@ -311,14 +300,19 @@ export function CinematicIntro() {
           if (lastScene !== 4 || manualScene === 4) {setTemporalWarning(false); return;}
           setTemporalWarning(false);
           const {documentTop, introSpan, transferSpan} = geometry();
-          scrollTo(documentTop + introSpan + transferSpan * .12, 1.1, () => {
+          scrollTo(documentTop + introSpan + transferSpan * .94, 1.15, () => {
             if (manualScene === 4) return;
             autoTimer = window.setTimeout(() => {
               autoTimer = undefined;
-              beginArrival();
-            }, 2800);
+              setDeparting(true);
+              departureTimers.current = [window.setTimeout(() => {
+                setDeparting(false);
+                departureTimers.current = [];
+                beginArrival();
+              }, 1480)];
+            }, 1700);
           });
-        }, 1650);
+        }, 1800);
       }
       if (sceneElapsed < 1) request();
     };
@@ -394,18 +388,9 @@ export function CinematicIntro() {
       <TransferSequence running={transferring} transferRef={transfer}/>
       <button type="button" className="cinematic-skip" onClick={skip}>Skip intro ↗</button>
     </div>
-    <div className={`temporal-warning${temporalWarning?' is-active':''}`} aria-hidden={!temporalWarning}><span>TEMPORAL WARNING / VARIANT TRANSFER</span></div>
-    <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER / TIMELINE LOCKED</span><i/></div>
-    {arrivalStage && <div className={`temporal-arrival temporal-arrival--${arrivalStage}`} aria-live="polite" aria-atomic="true">
-      <div className="temporal-arrival__gate" aria-hidden="true"><i/><i/><i/></div>
-      <p className="temporal-arrival__kicker">{temporalArrival.kicker}</p>
-      <h1>
-        <span className="temporal-arrival__word--welcome" aria-hidden="true">{temporalArrival.welcome}</span>
-        <span className="temporal-arrival__word--universe" aria-hidden="true">{temporalArrival.universe}</span>
-        <span className="visually-hidden">{arrivalStage === 'welcome' ? temporalArrival.welcome : temporalArrival.universe}</span>
-      </h1>
-      <span className="temporal-arrival__signal" aria-hidden="true">{temporalArrival.signal}</span>
-    </div>}
+    <div className={`temporal-warning${temporalWarning?' is-active':''}`} aria-hidden={!temporalWarning}><span>TEMPORAL WARNING VARIANT TRANSFER</span></div>
+    <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER TIMELINE UNLOCKED</span><i/></div>
+    {arrivalStage && <TemporalArrival stage={arrivalStage} onDismiss={() => {arrivalStageRef.current=null;setArrivalStage(null);clearArrivalTimers();}}/>}
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}

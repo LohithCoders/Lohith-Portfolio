@@ -10,7 +10,7 @@ export const cinematicScenes = [
   ],
   [
     "title-scene",
-    "<div class=\"case-file\"><img src=\"esa-wanted.png\" alt=\"Extraordinary Showcase Authority wanted poster for B. Lohith Reddy\"><div class=\"scan-line\"></div></div><div class=\"case-stamp\">ESA / PROFILE FILE<br>RESEARCHER IDENTIFIED</div>"
+    "<div class=\"case-file\"><img src=\"esa-wanted.png\" alt=\"Extraordinary Showcase Authority wanted poster for B. Lohith Reddy\"><div class=\"scan-line\"></div></div><div class=\"case-role case-role--developer\">AI DEVELOPER</div><div class=\"case-stamp\">ESA / PROFILE FILE<br>RESEARCHER IDENTIFIED</div>"
   ],
   [
     "corridor-scene",

@@ -81,9 +81,12 @@
 .cinematic-host .scan-line{position:absolute;left:0;right:0;height:3px;top:0;background:#ffe5a5;box-shadow:0 0 22px 7px #ff9d49aa;opacity:0;pointer-events:none}
 .cinematic-host .title-scene.on .scan-line{animation:scanPoster 2.5s 1.4s ease-in-out forwards}
 @keyframes scanPoster{0%{top:0;opacity:0}10%{opacity:.85}90%{opacity:.85}100%{top:100%;opacity:0}}
-.cinematic-host .case-stamp{position:absolute;left:7%;bottom:9%;font:11px/1.7 monospace;letter-spacing:.15em;color:#f3bf78;opacity:0;transition:opacity .6s 1.5s}
-.cinematic-host .title-scene.on .case-stamp{opacity:1}
-@media(max-width:700px){.cinematic-host .case-file{height:auto;width:min(82vw,65vh)}.cinematic-host .case-stamp{left:5%;bottom:3%;font-size:9px}}
+.cinematic-host .case-stamp{position:absolute;left:auto;right:clamp(24px,7vw,110px);bottom:24%;font:11px/1.7 monospace;letter-spacing:.15em;color:#f3bf78;text-align:right;opacity:0;transition:opacity .6s 1.5s}
+.cinematic-host .title-scene.skills-ready .case-stamp{opacity:1}
+.cinematic-host .case-role{position:absolute;z-index:8;top:50%;width:min(22vw,250px);padding:14px 0 14px 16px;border-left:1px solid #eab56d;color:#f3bf78;font:600 clamp(11px,1vw,14px)/1.4 'IBM Plex Mono',monospace;letter-spacing:.16em;text-shadow:0 2px 10px #120c08;opacity:0;transform:translate(-38px,-50%) scale(.92);pointer-events:none}
+.cinematic-host .case-role--developer{left:clamp(24px,7vw,110px)}
+.cinematic-host .title-scene.skills-ready .case-role--developer{animation:selection-arrive .72s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:700px){.cinematic-host .case-file{height:auto;width:min(82vw,65vh)}.cinematic-host .case-stamp{left:5%;right:5%;bottom:3%;font-size:9px;text-align:center}.cinematic-host .case-role--developer{display:none}}
 .cinematic-host .film-gate{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden;overflow:hidden;background:repeating-linear-gradient(0deg,#20150d44 0 1px,transparent 2px 5px),radial-gradient(ellipse,#b97735,#694321 55%,#302015);color:#ffd28a}
 .cinematic-host .film-gate.closing,.cinematic-host .film-gate.opening{visibility:visible}
 .cinematic-host .film-gate.closing{animation:gateClose .5s cubic-bezier(.5,0,.2,1) both}
@@ -121,7 +124,7 @@
 .cinematic-host .signal-heading,.cinematic-host .signal-readout{font:clamp(10px,1.3vw,15px) monospace;letter-spacing:.12em}
 .cinematic-host .signal-ruler{position:relative;margin:35px 0;height:clamp(55px,12vh,140px);overflow:hidden;border-top:1px solid #b57b42;border-bottom:1px solid #b57b42;background:repeating-linear-gradient(90deg,#e9a95e77 0 1px,transparent 1px 18px),repeating-linear-gradient(0deg,transparent 0 18px,#e9a95e22 19px 20px)}
 .cinematic-host .signal-scan{position:absolute;top:0;bottom:0;width:3px;left:0;background:#ffe3aa;box-shadow:-25px 0 45px 12px #ffac4c88}
-.cinematic-host .monitor-scene.on .signal-scan{animation:linearScan 2s ease-in-out forwards}
+.cinematic-host .monitor-scene.on .signal-scan{animation:linearScan 1.35s ease-in-out forwards}
 .cinematic-host .monitor-scene.fly .signal-console{transition:transform 1.6s ease-in,opacity .6s;transform:translateX(-30%) scale(1.5) skewX(-8deg);opacity:0}
 .cinematic-host .signal-readout{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;line-height:1.5}
 @keyframes consoleIn{to{transform:translateX(0) skewX(0);opacity:1}}
@@ -377,7 +380,7 @@
 .cinematic-host .title-scene.on::after{animation:poster-dust 1.8s cubic-bezier(.2,.7,.25,1) both}
 @keyframes poster-dust{0%{opacity:0;transform:scale(.78) translateY(18px)}22%{opacity:.9}72%{opacity:.65}100%{opacity:0;transform:scale(1.08) translateY(-22px)}}
 .cinematic-host .walk-title{transition:opacity .8s .25s}
-.cinematic-host .hire-notice{opacity:clamp(0,calc(var(--local,0)*4),1);transform:translate3d(-50%,-50%,calc((var(--travel,0) - 1)*1000px)) scale(calc(.08 + var(--travel,0)*1.08)) rotateX(calc((1 - var(--travel,0))*16deg));transform-origin:center;filter:blur(calc((1 - var(--travel,0))*6px)) drop-shadow(0 0 12px #ffc36c55);backface-visibility:hidden}
+.cinematic-host .hire-notice{opacity:clamp(0,calc(var(--local,0)*4),1);transform:translate3d(-50%,-50%,calc((var(--travel,0) - 1)*1000px)) scale(calc(.08 + var(--travel,0)*.92)) rotateX(calc((1 - var(--travel,0))*16deg));transform-origin:center;filter:blur(calc((1 - var(--travel,0))*6px)) drop-shadow(0 0 12px #ffc36c55);backface-visibility:hidden}
 .cinematic-host .corridor-scene .hire-notice strong{animation:notice-pulse 1.1s .3s cubic-bezier(.2,.7,.25,1) both}
 @keyframes notice-pulse{0%{transform:scale(.86);opacity:.55}68%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
 .cinematic-host .corridor-scene::after{content:"";position:absolute;z-index:4;inset:0;opacity:0;pointer-events:none;background:linear-gradient(0deg,transparent 0 46%,#dffaff55 47% 49%,transparent 50% 100%),linear-gradient(90deg,transparent 0 48%,#ff754d55 49% 51%,transparent 52% 100%),repeating-linear-gradient(0deg,transparent 0 7px,#e6faff20 8px 9px);mix-blend-mode:screen}
@@ -405,10 +408,13 @@
 .cinematic-host .variant-brief li:nth-child(odd){--flight-x:68vw;--flight-y:-34px}.cinematic-host .variant-brief li:nth-child(even){--flight-x:58vw;--flight-y:28px}
 @media(max-width:700px){.cinematic-host .variant-brief{top:auto;right:5%;bottom:13%;width:min(260px,78vw);padding:12px 14px}.cinematic-host .variant-brief strong{margin:5px 0 9px;font-size:24px}.variant-brief ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}.cinematic-host .variant-brief li{width:100%;padding:5px 6px;font-size:9px;text-align:center}.cinematic-host .variant-brief__status,.cinematic-host .variant-brief__label{font-size:9px}.cinematic-host .title-scene.disposing .variant-brief{animation-name:selection-depart-mobile}}
 @keyframes selection-depart-mobile{to{opacity:0;transform:translate(42vw,20px) scale(.72);filter:blur(5px)}}
-.cinematic-host .corridor-scene .hire-notice{width:min(94vw,1360px);height:min(76svh,760px);min-height:0;padding:clamp(24px,5vw,76px);border-width:3px;box-shadow:inset 0 0 0 9px #9c633b33,0 0 60px #ff9b3a55,0 22px 70px #080502aa}
+.cinematic-host .corridor-scene .hire-notice{width:min(90vw,1200px);max-width:calc(100vw - 36px);height:min(70svh,680px);max-height:calc(100svh - 36px);min-height:0;padding:clamp(24px,5vw,76px);border-width:3px;box-shadow:inset 0 0 0 9px #9c633b33,0 0 60px #ff9b3a55,0 22px 70px #080502aa}
 .cinematic-host .corridor-scene .hire-notice strong{max-width:100%;font-size:clamp(48px,10vw,150px);white-space:normal;line-height:.82;letter-spacing:-.035em;text-shadow:0 0 22px #ff9c4a99}
 .cinematic-host .corridor-scene .hire-notice p{max-width:58ch;margin:clamp(16px,3vw,34px) 0;font-size:clamp(16px,2vw,25px);line-height:1.45}
-@media(max-width:700px){.cinematic-host .corridor-scene .hire-notice{width:92vw;height:68svh;padding:clamp(20px,6vw,38px)}.cinematic-host .corridor-scene .hire-notice strong{font-size:clamp(44px,14vw,82px);line-height:.88}.cinematic-host .corridor-scene .hire-notice p{font-size:clamp(16px,4vw,20px)}}
+@media(max-width:700px){.cinematic-host .corridor-scene .hire-notice{width:calc(100vw - 28px);max-width:calc(100vw - 28px);height:min(64svh,540px);max-height:calc(100svh - 28px);padding:clamp(18px,5vw,30px)}.cinematic-host .corridor-scene .hire-notice strong{font-size:clamp(36px,11vw,64px);line-height:.9}.cinematic-host .corridor-scene .hire-notice p{font-size:clamp(15px,4vw,18px)}}
+.cinematic-host .corridor-scene.final-glitch::after{animation:timeline-final-glitch .72s steps(1,end) both}
+@keyframes timeline-final-glitch{0%,100%{opacity:0;transform:translateX(0);clip-path:inset(0)}12%{opacity:.9;transform:translateX(-12px);clip-path:inset(34% 0 50%)}22%{opacity:.15;transform:translateX(9px);clip-path:inset(72% 0 12%)}36%{opacity:.85;transform:translateX(13px);clip-path:inset(18% 0 68%)}51%{opacity:.22;transform:translateX(-7px);clip-path:inset(53% 0 28%)}68%{opacity:.92;transform:translateX(8px);clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){.cinematic-host .corridor-scene.final-glitch::after{animation:none;opacity:0}}
 /* Retro-futurist transfer tunnel and a full-screen arrival handoff. */
 .transfer-rings{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;opacity:.7}
 .transfer-rings i{position:absolute;left:50%;top:50%;width:min(72vw,740px);aspect-ratio:1;border:1px solid #e5ad6b55;border-radius:50%;box-shadow:0 0 38px #e5ad6b18,inset 0 0 38px #e5ad6b14;transform:translate(-50%,-50%) scale(.68)}
