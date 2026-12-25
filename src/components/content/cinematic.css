@@ -83,9 +83,11 @@
 @keyframes scanPoster{0%{top:0;opacity:0}10%{opacity:.85}90%{opacity:.85}100%{top:100%;opacity:0}}
 .cinematic-host .case-stamp{position:absolute;left:auto;right:clamp(24px,7vw,110px);bottom:24%;font:11px/1.7 monospace;letter-spacing:.15em;color:#f3bf78;text-align:right;opacity:0;transition:opacity .6s 1.5s}
 .cinematic-host .title-scene.skills-ready .case-stamp{opacity:1}
-.cinematic-host .case-role{position:absolute;z-index:8;top:50%;width:min(22vw,250px);padding:14px 0 14px 16px;border-left:1px solid #eab56d;color:#f3bf78;font:600 clamp(11px,1vw,14px)/1.4 'IBM Plex Mono',monospace;letter-spacing:.16em;text-shadow:0 2px 10px #120c08;opacity:0;transform:translate(-38px,-50%) scale(.92);pointer-events:none}
+.cinematic-host .case-role{position:absolute;z-index:8;top:50%;width:min(290px,20vw);min-height:112px;box-sizing:border-box;padding:clamp(17px,2vw,26px);border:1px solid #eab56d;background:linear-gradient(150deg,#382416f2,#1c140df2);box-shadow:0 0 0 5px #9c633b44,0 18px 50px #10090388;color:#ffe5bc;font:800 clamp(23px,2.3vw,34px)/.9 'Barlow Condensed',Arial,sans-serif;letter-spacing:.04em;text-shadow:0 2px 10px #120c08;opacity:0;transform:translate(-38px,-50%) scale(.92);pointer-events:none}
+.cinematic-host .case-role::before{content:"EXTRAORDINARY VARIANT SELECTED";display:block;margin:0 0 14px;color:#edb769;font:600 10px/1.4 'IBM Plex Mono',monospace;letter-spacing:.1em}
 .cinematic-host .case-role--developer{left:clamp(24px,7vw,110px)}
 .cinematic-host .title-scene.skills-ready .case-role--developer{animation:selection-arrive .72s cubic-bezier(.2,.8,.2,1) both}
+.cinematic-host .title-scene.disposing .case-role--developer{animation:selection-depart .7s cubic-bezier(.55,.05,.8,.35) both}
 @media(max-width:700px){.cinematic-host .case-file{height:auto;width:min(82vw,65vh)}.cinematic-host .case-stamp{left:5%;right:5%;bottom:3%;font-size:9px;text-align:center}.cinematic-host .case-role--developer{display:none}}
 .cinematic-host .film-gate{position:absolute;inset:0;z-index:4;pointer-events:none;visibility:hidden;overflow:hidden;background:repeating-linear-gradient(0deg,#20150d44 0 1px,transparent 2px 5px),radial-gradient(ellipse,#b97735,#694321 55%,#302015);color:#ffd28a}
 .cinematic-host .film-gate.closing,.cinematic-host .film-gate.opening{visibility:visible}
@@ -408,6 +410,13 @@
 .cinematic-host .variant-brief li:nth-child(odd){--flight-x:68vw;--flight-y:-34px}.cinematic-host .variant-brief li:nth-child(even){--flight-x:58vw;--flight-y:28px}
 @media(max-width:700px){.cinematic-host .variant-brief{top:auto;right:5%;bottom:13%;width:min(260px,78vw);padding:12px 14px}.cinematic-host .variant-brief strong{margin:5px 0 9px;font-size:24px}.variant-brief ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}.cinematic-host .variant-brief li{width:100%;padding:5px 6px;font-size:9px;text-align:center}.cinematic-host .variant-brief__status,.cinematic-host .variant-brief__label{font-size:9px}.cinematic-host .title-scene.disposing .variant-brief{animation-name:selection-depart-mobile}}
 @keyframes selection-depart-mobile{to{opacity:0;transform:translate(42vw,20px) scale(.72);filter:blur(5px)}}
+@media(min-width:701px) and (max-width:1100px){
+  .cinematic-host .title-scene .case-file{height:min(75vh,55vw,850px)}
+  .cinematic-host .case-role--developer{left:2vw;width:20vw}
+  .cinematic-host .variant-brief{right:2vw;width:22vw}
+  .cinematic-host .variant-brief strong{font-size:clamp(20px,2.7vw,28px)}
+}
+@media(max-width:700px){.cinematic-host .variant-brief,.cinematic-host .case-role--developer{display:none}}
 .cinematic-host .corridor-scene .hire-notice{width:min(90vw,1200px);max-width:calc(100vw - 36px);height:min(70svh,680px);max-height:calc(100svh - 36px);min-height:0;padding:clamp(24px,5vw,76px);border-width:3px;box-shadow:inset 0 0 0 9px #9c633b33,0 0 60px #ff9b3a55,0 22px 70px #080502aa}
 .cinematic-host .corridor-scene .hire-notice strong{max-width:100%;font-size:clamp(48px,10vw,150px);white-space:normal;line-height:.82;letter-spacing:-.035em;text-shadow:0 0 22px #ff9c4a99}
 .cinematic-host .corridor-scene .hire-notice p{max-width:58ch;margin:clamp(16px,3vw,34px) 0;font-size:clamp(16px,2vw,25px);line-height:1.45}
@@ -436,7 +445,7 @@
 .temporal-warning span{position:relative;z-index:1;max-width:90vw;padding:clamp(24px,5vw,72px);border:1px solid #e7aa5e;background:#26180fe8;box-shadow:0 0 24px #ff934f99,0 0 100px #ff934f2e,inset 0 0 36px #e8a65026;font:800 clamp(34px,7vw,104px)/.95 'Barlow Condensed',Arial,sans-serif;letter-spacing:.065em;text-align:center;text-wrap:balance;text-shadow:0 0 20px #ffc47788}
 .temporal-warning.is-active{visibility:visible;animation:temporal-warning-flash 1.65s steps(1,end) both}
 @keyframes temporal-warning-flash{0%{opacity:0;clip-path:circle(0 at center);filter:contrast(3)}15%,73%{opacity:1;clip-path:circle(100% at center);filter:none}29%{transform:translateX(-5px);filter:hue-rotate(-25deg) contrast(1.5)}38%{transform:translateX(4px);opacity:.7}48%{transform:translateX(-2px);opacity:1}86%{opacity:1}100%{opacity:0;clip-path:circle(100% at center);transform:scale(1.08)}}
-@media(prefers-reduced-motion:reduce){.cinematic-host .variant-brief,.cinematic-host .variant-brief li{opacity:1;transform:none;animation:none}.transfer-rings,.timeline-departure,.temporal-warning{display:none}}
+@media(prefers-reduced-motion:reduce){.cinematic-host .variant-brief,.cinematic-host .variant-brief li{opacity:1;transform:none;animation:none}.cinematic-host .case-role{opacity:1;transform:none;animation:none}.transfer-rings,.timeline-departure,.temporal-warning{display:none}}
 /* Expand each transit frame from the notice bounds toward the viewport edges. */
 .cinematic-host .scene-art{display:contents}
 .cinematic-host .corridor-scene .tunnel,.cinematic-host .corridor-scene.on .tunnel{transform:none!important;transform-style:flat;perspective:none}

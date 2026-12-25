@@ -15,6 +15,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --hostname 127.0.0.1 --port 3100',
     url: 'http://127.0.0.1:3100',
+    env: {NEXT_DIST_DIR: '.next-dev-e2e'},
     reuseExistingServer: false,
     timeout: 120000,
   },

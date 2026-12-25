@@ -1,6 +1,5 @@
 import { PortfolioRoadmap } from '@/components/content/portfolio-roadmap';
 import { CinematicIntro, ReplayIntroButton } from '@/components/content/cinematic-intro';
-import { JourneyChapters } from '@/components/content/journey-chapters';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
@@ -8,9 +7,7 @@ import Link from 'next/link';
 import { profile } from '@/data/profile';
 import { PageHeading } from '@/components/content/shared';
 import { ResumeLaunchpad } from '@/components/content/resume-launchpad';
-import { MobileJourneyMotion } from '@/components/content/mobile-journey-motion';
 import { assetPath } from '@/lib/asset-path';
-import { TemporalArchiveHero } from '@/components/content/temporal-archive-hero';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 
 export const metadata: Metadata = {
@@ -34,8 +31,6 @@ export default function Home() {
       <CinematicIntro />
       <main id="content" tabIndex={-1}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
-        <MobileJourneyMotion />
-        <TemporalArchiveHero />
         <div className="cinematic-replay-row"><ReplayIntroButton /></div>
         <section className="content-section" id="universe">
           <PageHeading eyebrow="THE DIGITAL UNIVERSE" title="Navigate the connections." description="Follow the route to explore my work, experience and journey." />
@@ -48,7 +43,6 @@ export default function Home() {
           <p>I’m {profile.fullName}, an AI-focused developer studying Computer Science Engineering at KG Reddy College of Engineering and Technology, with a diploma foundation in Electrical Engineering.</p>
           <Link className="text-link" href="/about">Explore my journey <ArrowUpRight aria-hidden="true" size={14} /></Link>
         </section>
-        <JourneyChapters />
         <ResumeLaunchpad />
         <section className="content-section home-profiles" id="profiles">
           <PageHeading eyebrow="FIND ME ONLINE" title="My profiles." description="Follow my work and connect with me across these platforms." />

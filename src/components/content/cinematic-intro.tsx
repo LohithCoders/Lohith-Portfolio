@@ -79,10 +79,11 @@ export function CinematicIntro() {
   const departureTimers = useRef<number[]>([]);
   const arrivalTimers = useRef<number[]>([]);
   const arrivalStageRef = useRef<TemporalArrivalStage | null>(null);
+  const arrivalSeenRef = useRef(false);
 
   const continueToPortfolio = useCallback(() => {
     cancelAutoMovementRef.current();
-    const content = document.getElementById('content');
+    const content = document.getElementById('universe') ?? document.getElementById('content');
     const target = content ? content.getBoundingClientRect().top + window.scrollY : window.scrollY;
     window.scrollTo({top:target + 2, behavior:'instant'});
     activeRef.current = false;
@@ -99,23 +100,19 @@ export function CinematicIntro() {
   }, []);
 
   const beginArrival = useCallback(() => {
-    if (arrivalStageRef.current) return;
+    if (arrivalStageRef.current || arrivalSeenRef.current) return;
     clearArrivalTimers();
+    arrivalSeenRef.current = true;
     arrivalStageRef.current = 'welcome';
     setArrivalStage('welcome');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const welcomeDuration = reduced ? 1500 : 1650;
-    const universeDuration = reduced ? 1500 : 1900;
-    arrivalTimers.current.push(window.setTimeout(() => {
-      arrivalStageRef.current = 'universe';
-      setArrivalStage('universe');
-      arrivalTimers.current.push(window.setTimeout(() => {
-        arrivalStageRef.current = 'portfolio';
-        setArrivalStage('portfolio');
-        continueToPortfolio();
-      }, universeDuration));
-    }, welcomeDuration));
-  }, [clearArrivalTimers, continueToPortfolio]);
+  }, [clearArrivalTimers]);
+
+  const completeArrival = useCallback(() => {
+    if (arrivalStageRef.current === 'portfolio') return;
+    arrivalStageRef.current = 'portfolio';
+    setArrivalStage('portfolio');
+    continueToPortfolio();
+  }, [continueToPortfolio]);
 
   useEffect(() => () => {
     departureTimers.current.forEach(timer => window.clearTimeout(timer));
@@ -157,6 +154,13 @@ export function CinematicIntro() {
     const maskCache = new Map<number, string>();
     let lastMask = -1, lastScene = -1, raf = 0, autoScrollRaf = 0, autoTimer: number | undefined, sceneStartedAt = performance.now(), sceneElapsed = 0, transferRunning = false, manualScene = -1, scheduledScene = -1;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let wasInsideCinematic = root.getBoundingClientRect().bottom > 1;
+    let hasLeftCinematicAfterArrival = false;
+    const restorePortfolioTitle = () => {
+      if (!arrivalSeenRef.current || arrivalStageRef.current) return;
+      arrivalStageRef.current = 'portfolio';
+      setArrivalStage('portfolio');
+    };
     const align = () => {corridor.style.setProperty('--notice-width', `${notice.offsetWidth}px`); corridor.style.setProperty('--notice-height', `${notice.offsetHeight}px`);};
     const observer = new ResizeObserver(align); observer.observe(notice); align();
     const cancelAutoMovement = () => {
@@ -198,13 +202,21 @@ export function CinematicIntro() {
     };
     const sync = () => {
       raf = 0;
-      if (motion.matches) return;
+      const scrollPosition = window.scrollY;
       const rect = root.getBoundingClientRect(), span = Math.max(1, root.offsetHeight - window.innerHeight);
+      if (motion.matches) {
+        if (arrivalSeenRef.current && scrollPosition <= root.offsetTop + 1) restorePortfolioTitle();
+        return;
+      }
       const transferSpan = Math.min(window.innerHeight*.95, span*.25);
       const introSpan = Math.max(1, span-transferSpan);
       const p = clamp(-rect.top/introSpan), point = p*5;
       const transit = clamp((-rect.top-introSpan)/transferSpan);
       const isIntro = rect.bottom > 1;
+      const returnedToCinematic = isIntro && !wasInsideCinematic && hasLeftCinematicAfterArrival;
+      if (arrivalSeenRef.current && returnedToCinematic) restorePortfolioTitle();
+      if (arrivalSeenRef.current && !isIntro) hasLeftCinematicAfterArrival = true;
+      wasInsideCinematic = isIntro;
       const running = transit>.015;
       if (running !== transferRunning) {
         transferRunning=running; setTransferring(running);
@@ -244,6 +256,7 @@ export function CinematicIntro() {
           if (effect) {effect.currentTime = 0; void effect.play().catch(() => {});}
         }
       }
+      if (!isIntro && current === 4 && !arrivalStageRef.current && !arrivalSeenRef.current) beginArrival();
       sceneElapsed = clamp((performance.now() - sceneStartedAt) / (sceneDurations[current] * 1000));
       const scaled = current + clamp((point-boundaries[current])/(boundaries[current+1]-boundaries[current]));
       scenes.forEach((scene, i) => {
@@ -390,7 +403,7 @@ export function CinematicIntro() {
     </div>
     <div className={`temporal-warning${temporalWarning?' is-active':''}`} aria-hidden={!temporalWarning}><span>TEMPORAL WARNING VARIANT TRANSFER</span></div>
     <div className={`timeline-departure${departing?' is-active':''}`} aria-hidden="true"><span>VARIANT TRANSFER TIMELINE UNLOCKED</span><i/></div>
-    {arrivalStage && <TemporalArrival stage={arrivalStage} onDismiss={() => {arrivalStageRef.current=null;setArrivalStage(null);clearArrivalTimers();}}/>}
+    {arrivalStage && <TemporalArrival stage={arrivalStage} onComplete={completeArrival} onDismiss={() => {arrivalStageRef.current=null;setArrivalStage(null);clearArrivalTimers();}}/>}
     {introActive && !transferring && <button type="button" className="sound-orb" aria-label={sound?'Mute sound':'Enable sound'} aria-pressed={sound} onClick={toggleSound}>
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9v6h4l5 4V5L7 9H3Z"/>{sound?<path d="M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/>:<path d="m16 9 5 6 m0-6-5 6"/>}</svg>
     </button>}
