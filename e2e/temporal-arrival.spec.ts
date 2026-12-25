@@ -83,6 +83,12 @@ test('rolling back after the arrival keeps the gold title over the completed cin
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeDismiss);
   await expect(portfolio).toHaveClass(/is-leaving/);
   await expect.poll(() => portfolio.evaluate(element => Number(getComputedStyle(element).opacity))).toBeLessThan(1);
+  const handoff = await portfolio.evaluate(element => ({
+    overlay: Number(getComputedStyle(element).opacity),
+    title: Number(getComputedStyle(element.querySelector('.temporal-arrival__copy')!).opacity),
+  }));
+  expect(handoff.title).toBeLessThan(handoff.overlay);
+  expect(handoff.title).toBeLessThanOrEqual(.5);
   await expect(portfolio).toBeVisible();
   await page.mouse.wheel(0, 300);
   await expect(portfolio).toHaveCount(0);

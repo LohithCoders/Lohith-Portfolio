@@ -73,6 +73,7 @@ export function TemporalArrival({stage,onDismiss,onComplete}:TemporalArrivalProp
       if(dismissed)return;
       const normalized=Math.min(1,Math.max(0,progress));
       element.style.setProperty('--scroll-away',String(normalized));
+      element.style.setProperty('--title-away',String(Math.min(1,normalized*2)));
       element.classList.toggle('is-leaving',normalized>0);
       if(normalized>=1){
         dismissed=true;

@@ -19,6 +19,12 @@
 
 .temporal-arrival.is-leaving:not(.temporal-arrival--portfolio) { opacity: 0; pointer-events: none; }
 .temporal-arrival--portfolio { opacity: calc(1 - var(--scroll-away, 0)); transition: none; }
+.temporal-arrival--portfolio.is-leaving .temporal-arrival__copy {
+  animation: none;
+  opacity: calc(1 - var(--title-away, 0));
+  filter: blur(calc(var(--title-away, 0) * 3px));
+  transform: translate(-50%, -50%) scale(calc(1 - var(--title-away, 0) * .025));
+}
 
 .temporal-arrival__video,
 .temporal-arrival__fallback {
