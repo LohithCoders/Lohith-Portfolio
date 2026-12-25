@@ -182,8 +182,8 @@ export function TemporalJourneyWorld({visible,mobile,reducedMotion,progress,focu
   useFrame((state,delta)=>{
     if(!visible||!root.current)return;
     const selected=points[Math.min(2,Math.max(0,focus))];
-    const cameraPos=mobile?new THREE.Vector3(focus<0?0:selected[0],focus<0?.3:selected[1]+.25,focus<0?6.1:selected[2]+6.1):focus<0?new THREE.Vector3(pointer.current.x*.12,2.35+pointer.current.y*.08,8.35):new THREE.Vector3(selected[0]*.32+pointer.current.x*.08,selected[1]+1.45+pointer.current.y*.08,7.8+selected[2]);
-    const target=mobile?new THREE.Vector3(0,focus<0?.2:selected[1],focus<0?-1.7:selected[2]):focus<0?new THREE.Vector3(0,.15,-1.05):new THREE.Vector3(selected[0]*.38,selected[1]+.25,selected[2]-.45);
+    const cameraPos=mobile?new THREE.Vector3(focus<0?0:selected[0],focus<0?.3:selected[1]+.25,focus<0?6.1:selected[2]+6.1):new THREE.Vector3(focus<0?pointer.current.x*.12:selected[0]*.12+pointer.current.x*.08,2.35+(focus<0?0:selected[1]*.12)+pointer.current.y*.08,8.35);
+    const target=mobile?new THREE.Vector3(0,focus<0?.2:selected[1],focus<0?-1.7:selected[2]):new THREE.Vector3(focus<0?0:selected[0]*.16,.15+(focus<0?0:selected[1]*.12),-1.05);
     if(reducedMotion)camera.position.copy(cameraPos);else camera.position.lerp(cameraPos,Math.min(1,delta*2.8));
     camera.lookAt(target);
     if(pulse.current){const point=route.getPoint(THREE.MathUtils.clamp(progress,0,1));pulse.current.position.set(point.x,point.y,point.z+.22);}
